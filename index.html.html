@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ЕНТ • История Казахстана — Конспекты, Тесты и Карточки</title>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Шрифт Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Анимации и 3D переворот для флеш-карт */
+    .perspective-1000 { perspective: 1000px; }
+    .transform-style-3d { transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+
+    /* Тонкий скроллбар для бокового меню */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.65); }
+
+    /* Плавное появление */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-[#f4f5f7] text-[#1e293b] dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+
+  <!-- Тост-уведомление -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-3 text-sm font-medium shadow-xl border border-slate-700/40 dark:border-slate-200 animate-fade-in"></div>
+
+  <!-- Мобильная верхняя панель -->
+  <header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md px-4 py-3 lg:px-6">
+    <div class="flex items-center gap-3">
+      <button id="mobileMenuBtn" class="lg:hidden rounded-lg p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Открыть меню">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('dashboard')">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-extrabold shadow-sm">
+          ҚТ
+        </div>
+        <div class="leading-tight">
+          <div class="text-sm sm:text-base font-bold tracking-tight">История Казахстана • ЕНТ</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">46 тем • 438 тестов • 140 карточек</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Навигация по режимам (десктоп) -->
+    <nav class="hidden md:flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 p-1 text-xs font-semibold">
+      <button data-nav="dashboard" onclick="switchView('dashboard')" class="nav-tab px-3 py-1.5 rounded-lg transition">Дашборд</button>
+      <button data-nav="notes" onclick="switchView('notes')" class="nav-tab px-3 py-1.5 rounded-lg transition">Конспекты</button>
+      <button data-nav="tests" onclick="switchView('tests')" class="nav-tab px-3 py-1.5 rounded-lg transition">Тесты</button>
+      <button data-nav="cards" onclick="switchView('cards')" class="nav-tab px-3 py-1.5 rounded-lg transition">Карточки</button>
+      <button data-nav="mistakes" onclick="switchView('mistakes')" class="nav-tab px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+        Ошибки
+        <span id="mistakesBadgeNav" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white">0</span>
+      </button>
+    </nav>
+
+    <!-- Действия справа -->
+    <div class="flex items-center gap-2">
+      <div class="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full">
+        <span>Изучено:</span>
+        <span id="headerProgressText" class="font-bold text-indigo-600 dark:text-indigo-400">0%</span>
+      </div>
+      <button id="themeToggle" class="rounded-xl p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Сменить тему">
+        <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9H21M3 12h1m15.36 6.36l-.7-.7M6.34 6.34l-.7-.7m12.72 0l-.7.7M6.34 17.66l-.7.7M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+        </svg>
+        <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Мобильная нижняя/выпадающая навигация -->
+  <div class="md:hidden sticky top-[61px] z-20 flex overflow-x-auto gap-1.5 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-semibold">
+    <button data-nav="dashboard" onclick="switchView('dashboard')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg">Дашборд</button>
+    <button data-nav="notes" onclick="switchView('notes')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg">Конспекты</button>
+    <button data-nav="tests" onclick="switchView('tests')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg">Тесты</button>
+    <button data-nav="cards" onclick="switchView('cards')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg">Карточки</button>
+    <button data-nav="mistakes" onclick="switchView('mistakes')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg flex items-center gap-1">
+      Ошибки <span id="mistakesBadgeMob" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white">0</span>
+    </button>
+  </div>
+
+  <!-- Основной контейнер -->
+  <div class="max-w-[1440px] mx-auto flex relative">
+
+    <!-- Затемнение для мобильного меню тем -->
+    <div id="sidebarOverlay" class="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Боковая панель со списком всех тем -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 lg:top-[61px] left-0 z-40 h-screen lg:h-[calc(100vh-61px)] w-80 max-w-[85vw] shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Темы курса (46)</span>
+          <button onclick="toggleSidebar(false)" class="lg:hidden p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="relative">
+          <svg class="w-4 h-4 absolute left-3 top-2.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+          </svg>
+          <input id="topicSearch" type="text" placeholder="Поиск темы, хана, термина..." class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 pl-9 pr-3 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-500 transition" oninput="renderSidebar()" />
+        </div>
+        <div class="flex gap-1 overflow-x-auto pb-0.5 text-[11px] font-medium">
+          <button onclick="setEraFilter('all')" data-era="all" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-indigo-600 text-white">Все</button>
+          <button onclick="setEraFilter(1)" data-era="1" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">VI–XIII</button>
+          <button onclick="setEraFilter(2)" data-era="2" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">XIII–XV</button>
+          <button onclick="setEraFilter(3)" data-era="3" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Ханы</button>
+          <button onclick="setEraFilter(4)" data-era="4" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Общество</button>
+        </div>
+      </div>
+
+      <!-- Список тем -->
+      <div id="sidebarTopics" class="flex-1 overflow-y-auto p-2.5 space-y-3"></div>
+    </aside>
+
+    <!-- Рабочая область -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto w-full">
+
+      <!-- 1. ДАШБОРД / ПРОГРЕСС -->
+      <section id="view-dashboard" class="space-y-6 animate-fade-in">
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 p-6 sm:p-8 text-white shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+                <span>🎯 Подготовка к ЕНТ</span>
+                <span class="opacity-70">•</span>
+                <span>Автосохранение включено</span>
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Твой прогресс по Истории Казахстана</h1>
+              <p class="text-indigo-100 text-sm max-w-xl">46 структурированных тем, 438 тестовых вопросов формата ЕНТ, 140 флеш-карт и работа над ошибками.</p>
+            </div>
+            <div class="flex flex-col items-start sm:items-end shrink-0">
+              <span class="text-4xl sm:text-5xl font-black" id="dashOverallPct">0%</span>
+              <span class="text-xs text-indigo-100" id="dashTopicsCount">0 из 46 тем изучено</span>
+            </div>
+          </div>
+          <div class="mt-5 h-2.5 w-full rounded-full bg-white/20 overflow-hidden">
+            <div id="dashOverallBar" class="h-full rounded-full bg-white transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Быстрые метрики -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Правильных ответов</div>
+            <div id="statCorrect" class="mt-1 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Ошибок в тестах</div>
+            <div id="statWrong" class="mt-1 text-2xl font-extrabold text-rose-600 dark:text-rose-400">0</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Точность</div>
+            <div id="statAccuracy" class="mt-1 text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">0%</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Карточек «Знаю»</div>
+            <div id="statCardsKnown" class="mt-1 text-2xl font-extrabold text-amber-600 dark:text-amber-400">0 / 140</div>
+          </div>
+        </div>
+
+        <!-- Прогресс по 4 эпохам -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+          <h2 class="text-base font-bold">Прогресс по эпохам</h2>
+          <div id="eraProgressList" class="grid gap-4 sm:grid-cols-2"></div>
+        </div>
+
+        <!-- Управление данными (JSON Export / Import / Reset) -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold">Синхронизация и бэкап прогресса</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Данные сохраняются в браузере (localStorage). Экспортируй JSON, чтобы перенести прогресс между телефоном и ПК.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportProgress()" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 text-xs font-semibold transition">
+                <span>⬇</span> Экспорт прогресса (JSON)
+              </button>
+              <label class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-3.5 py-2 text-xs font-semibold cursor-pointer transition">
+                <span>⬆</span> Импорт прогресса (JSON)
+                <input id="importFileInput" type="file" accept=".json" class="hidden" onchange="importProgress(event)" />
+              </label>
+              <button onclick="confirmResetModal(true)" class="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 px-3.5 py-2 text-xs font-semibold transition">
+                Сбросить прогресс
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. КОНСПЕКТЫ ПО ТЕМАМ -->
+      <section id="view-notes" class="hidden space-y-5 animate-fade-in">
+        <div id="noteContent"></div>
+      </section>
+
+      <!-- 3. ИНТЕРАКТИВНЫЕ ТЕСТЫ -->
+      <section id="view-tests" class="hidden space-y-5 animate-fade-in">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold">Тестирование формата ЕНТ</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Выбери конкретную тему, эпоху или общий микс. Варианты A, B, C, D перемешиваются автоматически.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="testFilterSelect" onchange="startQuiz()" class="max-w-full sm:max-w-[260px] rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all">Все темы (общий тест)</option>
+                <option value="mistakes">Работа над ошибками</option>
+                <optgroup label="По эпохам">
+                  <option value="era:1">Эпоха 1: VI–XIII вв.</option>
+                  <option value="era:2">Эпоха 2: XIII–XV вв.</option>
+                  <option value="era:3">Эпоха 3: Ханы и образование</option>
+                  <option value="era:4">Эпоха 4: Общество и культура</option>
+                </optgroup>
+                <optgroup id="testTopicOptgroup" label="По отдельным темам (46)"></optgroup>
+              </select>
+              <button onclick="startQuiz()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-xs font-semibold transition">
+                Начать заново
+              </button>
+            </div>
+          </div>
+          <div id="quizBestResultBadge" class="hidden text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-xl px-3.5 py-2"></div>
+          <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div id="quizProgressBar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="quizContainer" class="pt-2"></div>
+        </div>
+      </section>
+
+      <!-- 4. ФЛЕШ-КАРТЫ -->
+      <section id="view-cards" class="hidden space-y-5 animate-fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold">Флеш-карты (Даты, Термины, Правители)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Нажми на карточку, чтобы перевернуть её и проверить себя.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="cardCategoryFilter" onchange="renderFlashcard(true)" class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold outline-none">
+              <option value="all">Все категории (140)</option>
+              <option value="Даты">Даты</option>
+              <option value="Термины">Термины</option>
+              <option value="Правители">Правители</option>
+              <option value="repeat">Только «Повторить»</option>
+            </select>
+            <button onclick="shuffleFlashcards()" class="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3 py-2 text-xs font-semibold transition">
+              Перемешать
+            </button>
+          </div>
+        </div>
+
+        <div id="flashcardStage" class="max-w-xl mx-auto pt-2"></div>
+      </section>
+
+      <!-- 5. МОИ ОШИБКИ -->
+      <section id="view-mistakes" class="hidden space-y-5 animate-fade-in">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl font-bold">Работа над ошибками</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Ответь правильно, чтобы автоматически убрать вопрос из списка ошибок.</p>
+            </div>
+            <button onclick="clearMistakes()" class="rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold transition">
+              Очистить список
+            </button>
+          </div>
+          <div id="mistakesContainer"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Модальное окно подтверждения сброса -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4">
+      <h3 class="text-lg font-bold">Сбросить весь прогресс?</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Все отмеченные темы, статистика тестов, список ошибок и статус флеш-карт будут удалены без возможности восстановления.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="confirmResetModal(false)" class="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-4 py-2 text-xs font-semibold transition">Отмена</button>
+        <button onclick="resetAllProgress()" class="rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-semibold transition">Да, сбросить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // 1. ЭПОХИ И 46 ТЕМ КУРСА (ВОССТАНОВЛЕНЫ ДЛЯ КОРРЕКТНОЙ РАБОТЫ)
+    // ========================================================================
+    const ERAS = {
+      1: { id: 1, short: 'VI–XIII вв.', title: 'Ранне- и развитое Средневековье (VI–XIII вв.)' },
+      2: { id: 2, short: 'XIII–XV вв.', title: 'Монгольская эпоха и постзолотордынские государства' },
+      3: { id: 3, short: 'Ханы', title: 'Образование и укрепление Казахского ханства (XV–XVIII вв.)' },
+      4: { id: 4, short: 'Общество', title: 'Общественный строй, право, хозяйство и культура' }
+    };
+
+    const TOPICS = [
+      { id: 1, era: 1, title: 'Введение в средневековую историю Казахстана', subtitle: 'Периодизация VI–XIII вв.', summary: 'Переход от древних государств (уйсунов, кангюев, гуннов и сарматов) к тюркским каганатам (552–1219 гг.) и далее к эпохе Чингисхана в XIII в.', terms: [['Карлукский каганат', 'Существовал в 756–940 гг.']] },
+      { id: 2, era: 1, title: 'Тюркский каганат (552–603 гг.)', subtitle: 'Династия Ашина и дипломатия', summary: 'Первое упоминание о тюрках в китайских источниках относится к 542 г. В 552 г. Бумын основал каганат. В 568 г. посол Маниах прибыл в Византию.', persons: ['Бумын-каган', 'Истеми', 'Маниах'], terms: [['Дань Персии', '40 тыс. золотых монет']] },
+      { id: 3, era: 1, title: 'Западнотюркский каганат (603–704 гг.)', subtitle: 'Он ок будун', summary: 'Зимняя ставка — Суяб, летняя — Минбулак близ Испиджаба. В союзе с византийским императором Ираклием действовал каган Тон-ябгу.', persons: ['Тон-ябгу', 'Тардуш'], terms: [['Он ок будун', '«Десятистрельный племенной союз» (5 дулу + 5 нушеби)']] },
+      { id: 4, era: 1, title: 'Восточнотюркский каганат (682–744 гг.)', subtitle: 'Бильге-каган и Культегин', summary: 'Воссоздан в 682 г. после войн с Китаем. В 744 г. уйгуры и карлуки сокрушили государство.', persons: ['Бильге-каган', 'Культегин (ум. 731 г.)'] },
+      { id: 5, era: 1, title: 'Тюргешский каганат (704–756 гг.)', subtitle: 'Борьба с арабами и Китаем', summary: 'Основан Учлик-каганом (20 уделов). Каган Сулу получил прозвище «Абу Музахим». В 751 г. произошла Атлахская битва.', persons: ['Учлик-каган', 'Сулу-каган'] },
+      { id: 6, era: 1, title: 'Переселение согдийцев в Жетысу', subtitle: 'VII–VIII вв.', summary: 'По В. Бартольду, связано с расширением торговли; ускорено арабским нашествием в Среднюю Азию. Жители Баласагуна и Тараза говорили на согдийском и тюркском.', persons: ['В. Бартольд', 'Махмуд Кашгари'] },
+      { id: 7, era: 1, title: 'Карлукский каганат (756–940 гг.)', subtitle: 'Племя булак', summary: 'После разгрома Уйгурского каганата в 840 г. карлукский джабгу принял титул кагана. «Худуд аль-алам» называет 25 городов и поселений.' },
+      { id: 8, era: 1, title: 'Огузское государство (IX–XI вв.)', subtitle: 'Столица — Янгикент', summary: 'В 965 г. огузы в союзе с Киевской Русью разгромили Хазарский каганат. Главнокомандующий войском — сюбаши.', terms: [['Сюбаши', 'Главный военачальник у огузов'], ['Янгикент', 'Столица на Сырдарье']] },
+      { id: 9, era: 1, title: 'Кимакский каганат (IX–XI вв.)', subtitle: 'Союз 7 племён', summary: 'Первая столица — Имакия на Иртыше, вторая ставка — Карантия на оз. Алаколь. Арабский географ Аль-Идриси описал 16 городов кимаков.' },
+      { id: 10, era: 1, title: 'Государство Караханидов (942–1212 гг.)', subtitle: 'Исламизация и вакуф', summary: 'Основатель — Сатук Богра-хан (942–955). В 960 г. Муса-хан объявил ислам государственной религией.', persons: ['Сатук Богра-хан', 'Муса-хан'], terms: [['Вакуф', 'Земли религиозных учреждений, свободные от налогов']] },
+      { id: 11, era: 1, title: 'Государство найманов', subtitle: 'Столица — Балыкты', summary: 'Этноним «найман» переводится как «восемь». Столица — Балыкты на р. Орхон. В 1204 г. разгромлены монголами.', persons: ['Кучлук'] },
+      { id: 12, era: 1, title: 'Государство кереитов', subtitle: 'Столица — Битобе', summary: 'В 1007 г. кереиты и найманы приняли христианство (несторианство). При дворе Тогрул-хана воспитывался молодой Темучин.', persons: ['Тогрул-хан (Торы)'] },
+      { id: 13, era: 1, title: 'Жалаиры', subtitle: 'Жамука и Мукылай', summary: 'Этноним «жалаир» означает «управлять». В 1201 г. Жамука объявил себя гурханом. Полководцем Чингисхана был Мукылай.', persons: ['Жамука', 'Мукылай'] },
+      { id: 14, era: 1, title: 'Государство каракитаев (1125–1212 гг.)', subtitle: 'Титул гурхан', summary: 'Основано Елюй Даши со ставкой Гуз орда близ Баласагуна. В 1141 г. каракитаи победили в Катванской битве.', persons: ['Елюй Даши'], terms: [['Гурхан', '«Хан ханов»']] },
+      { id: 15, era: 1, title: 'Кыпчакское ханство (XI–XIII вв.)', subtitle: 'Род ель-борили', summary: 'Левое (Восточно-кыпчакское) крыло базировалось в Сыгнаке. Обедневших скотоводов, перешедших к земледелию, называли жатаками.', terms: [['Жатаки', 'Обедневшие оседлые скотоводы']] },
+      { id: 16, era: 1, title: 'Материальная культура VI–XIII вв.', subtitle: 'Руника и архитектура', summary: 'В 1893 г. датчанин В. Томсен расшифровал древнетюркское руническое письмо (первое слово — «Тенгри»). Города делились на цитадель, шахристан и рабад.', terms: [['Сардоба', 'Купольное сооружение над колодцем']] },
+      { id: 17, era: 1, title: 'Великий шёлковый путь', subtitle: 'Отрар и торговля', summary: 'Термин «Великий шёлковый путь» ввёл Ф. Рихтгофен в 1877 г. Главный узел в Южном Казахстане — Отрар. В конце XV в. пришёл в упадок из-за морских путей.' },
+      { id: 18, era: 1, title: 'Наука и литература VI–XIII вв.', subtitle: 'Аль-Фараби, Баласагуни, Кашгари', summary: 'Абу-Насыр аль-Фараби прозван «Вторым учителем». Юсуф Баласагуни написал «Кутадгу билиг», а Махмуд Кашгари — «Дивани лугат ат-тюрк».', persons: ['Аль-Фараби', 'Юсуф Баласагуни', 'Махмуд Кашгари'] },
+      { id: 19, era: 2, title: 'Образование Монгольской империи', subtitle: '1206 г. — курултай', summary: 'Весной 1206 г. Темучин провозглашён Чингисханом. Почтовая служба строилась на системе «ямов». Тумен — 10 тыс. воинов.', terms: [['Ямы', 'Почтовые станции'], ['Тумен', '10 000 воинов']] },
+      { id: 20, era: 2, title: 'Завоевание Казахстана монголами', subtitle: '1218–1224 гг.', summary: 'В 1218 г. Каир-хан в Отраре казнил монгольский караван. Южный Казахстан и Жетысу вошли в улус Чагатая. Число городов упало с 220 до 20.' },
+      { id: 21, era: 2, title: 'Золотая Орда (Улус Джучи)', subtitle: 'Ислам и «Великая смута»', summary: 'В 1312 г. Узбек-хан объявил ислам государственной религией. В 1359–1379 гг. длилась «Великая смута». В 1382 г. Тохтамыш сжёг Москву.', persons: ['Узбек-хан', 'Тохтамыш'] },
+      { id: 22, era: 2, title: 'Белая Орда (Ак Орда)', subtitle: 'Узбекский улус', summary: 'Столица — г. Сыгнак. Также называлась Узбекским улусом. В 1428 г. после гибели хана Барака власть перешла к Абулхаиру.' },
+      { id: 23, era: 2, title: 'Могулистан (сер. XIV – нач. XVI вв.)', subtitle: 'Тоглук-Тимур и Есен-Буга', summary: 'Первый хан — Тоглук-Тимур (1348 г.). В 1365 г. в Батпактинской битве Ильяс-Ходжа разбил Тимура. Есен-Буга принял Керея и Жаныбека.' },
+      { id: 24, era: 2, title: 'Государство Эмира Тимура', subtitle: 'Походы на Золотую Орду', summary: 'Девиз — «Расти ва русти» («Справедливость и сила»). Три похода против Золотой Орды: 1389, 1391, 1395 гг. Умер в 1405 г. в Отраре.' },
+      { id: 25, era: 2, title: 'Ханство Абулхаира (1428–1468 гг.)', subtitle: 'Распад и Шайбаниды', summary: 'В 1457 г. Абулхаир проиграл ойратам у Сыгнака. В 1500 г. его внук Мухаммед Шайбани захватил Самарканд и Бухару.' },
+      { id: 26, era: 2, title: 'Ногайская Орда', subtitle: 'Столица — Сарайчик', summary: 'Основу населения составляли мангыты. Шокан Уалиханов называл ногаев и казахов «двумя родными ордами».' },
+      { id: 27, era: 2, title: 'Хозяйство и налоги в XIII–XV вв.', subtitle: 'Инджу, капшуыр, кебек', summary: 'Инджу — наследственные земли Чингизидов. Капшуыр — налог 1% со скота. В 1321 г. хан Кебек провёл денежную реформу.' },
+      { id: 28, era: 2, title: 'Культура XIII–XV вв.', subtitle: 'Ясауи, Кодекс Куманикус, жырау', summary: 'Мавзолей Ходжи Ахмеда Ясауи построен по приказу Тимура. «Кодекс Куманикус» хранится в Венеции. Первый жырау Казахского ханства — Асан Кайгы.' },
+      { id: 29, era: 3, title: 'Образование Казахского ханства', subtitle: '1465–1466 гг., Козыбасы', summary: 'Дату указал М. Х. Дулати в «Тарих-и-Рашиди». Провозглашено в Козыбасы (долины Шу и Таласа). В 1510 г. под Мервом погиб М. Шайбани.' },
+      { id: 30, era: 3, title: 'Правление Керея и Жаныбека', subtitle: 'Откочёвка 200 тыс. человек', summary: 'Султаны откочевали от хана Абулхаира. По старшинству первым ханом стал Керей (1465–1474).' },
+      { id: 31, era: 3, title: 'Хан Бурундук (1474–1511 гг.)', subtitle: 'Сын Керея', summary: 'Формально правил более 30 лет, однако реальная власть перешла к Касыму. Около 1511 г. удалился в Самарканд.' },
+      { id: 32, era: 3, title: 'Касым-хан (1511–1518 гг.)', subtitle: '«Қасым ханның қасқа жолы»', summary: 'В 1513 г. Сайрам сдан без боя. При населении около 1 млн войско достигало 300 тыс. Свод законов включал 5 разделов.' },
+      { id: 33, era: 3, title: '«Смутное время» (20–30-е гг. XVI в.)', subtitle: 'Мамаш, Тахир, Буйдаш', summary: 'В 1522 г. погиб сын Касыма Мамаш. Тахир-хана источники описывали как «злого, жестокого и подозрительного».' },
+      { id: 34, era: 3, title: 'Хакназар-хан (1538–1580 гг.)', subtitle: 'Возрождение ханства', summary: 'Заключил «клятвенный договор» с Абдаллахом II. Иван Грозный выдал грамоту Строгановым на торговлю. Погиб в 1580 г.' },
+      { id: 35, era: 3, title: 'Шигай-хан (1580–1582 гг.)', subtitle: 'Союз против Баба-султана', summary: 'Избран в 80-летнем возрасте как старший чингизид. Воевал в союзе с Абдаллахом II против Баба-султана. Умер в 1582 г.' },
+      { id: 36, era: 3, title: 'Тауекел-хан (1582–1598 гг.)', subtitle: 'Посольство в Москву 1594 г.', summary: 'Имя означает «упование». Посольство 1594 г. добивалось «огненного боя». После его смерти Шайбанидов сменили Аштарханиды.' },
+      { id: 37, era: 3, title: 'Есим-хан (1598–1628 гг.)', subtitle: 'Туркестан и «Катаганское побоище»', summary: 'Столицей стал Туркестан. Казахско-бухарская война 1603–1624 гг. длилась более 20 лет. В 1627 г. подавлен мятеж Турсуна.' },
+      { id: 38, era: 3, title: 'Жангир-хан (1629–1652 гг.)', subtitle: 'Орбулакская битва 1643 г.', summary: 'В 1635 г. образовалось Джунгарское ханство. В 1643 г. на помощь Жангиру пришёл Жалантос-батыр с 20-тысячным войском. Погиб в 1652 г.' },
+      { id: 39, era: 3, title: 'Тауке-хан (1680–1715 гг.)', subtitle: '«Золотой век»', summary: 'А. Левшин назвал его «Ликургом орд казачьих». Подчинялось 32 присырдарьинских города. В 1710 г. прошёл курултай в Каракумах.' },
+      { id: 40, era: 3, title: 'Великие бии: Толе, Казыбек, Айтеке', subtitle: 'Совет биев', summary: 'Толе-би (Старший жуз) правил в Ташкенте 12 лет. Казыбек-би (Средний жуз) прозван «Каздауысты». Айтеке-би (Младший жуз) славился справедливостью.' },
+      { id: 41, era: 4, title: 'Социальная структура и жузы', subtitle: 'Ак суйек и кара суйек', summary: 'В сословие «ак суйек» входили торе и ходжи. Ханталапай — дележ скота избранного хана. В Младший жуз входили байулы, алимулы и жетыру.' },
+      { id: 42, era: 4, title: 'Свод законов «Жеты-Жаргы»', subtitle: 'Правовые нормы', summary: 'Кун за убийство мужчины — 1000 баранов, женщины — 500. Ответственность наступала с 13 лет. Брак запрещался до седьмого колена.' },
+      { id: 43, era: 4, title: 'Традиционное хозяйство и города', subtitle: 'Кочевья и оседлость', summary: 'Осеннее кочевье — кузеу. Ямы для хранения зерна — ура. За крепость Сауран шли столетние войны с узбекскими ханами.' },
+      { id: 44, era: 4, title: 'Духовная культура и обряды', subtitle: 'Фольклор и традиции', summary: 'Жоктау — песня-плач об умершем. Айтыс — состязание акынов. Аластау — обряд очищения огнём.' },
+      { id: 45, era: 4, title: 'Материальная культура, одежда и пища', subtitle: 'Быт казахов', summary: 'Саукеле — высокий свадебный головной убор. Наурыз коже готовят из 7 компонентов. Шокайна — мужские сапоги с высокими каблуками.' },
+      { id: 46, era: 4, title: 'Исторические сочинения XVI–XVII вв.', subtitle: 'Летописная традиция', summary: 'Кадыргали Жалаири написал «Джами ат-таварих», Утемис Хаджи — «Шынгыснаме», хан Хивы Абулгази — «Шежире-и тюрк».' }
+    ];
+
+    // ========================================================================
+    // 2. БАНК ТЕСТОВЫХ ВОПРОСОВ ПО КАЖДОЙ ИЗ 46 ТЕМ (138 ВОПРОСОВ)
+    // ========================================================================
+    const QUIZ_QUESTIONS = [
+      // Тема 1
+      { id: 101, topicId: 1, era: 1, q: 'Какие древние государства предшествовали тюркским каганатам на территории Казахстана?', opts: ['Только шумеры и аккадцы', 'Уйсуны, кангюи, гунны и сарматы', 'Ахемениды и парфяне', 'Монголы и кидани'], a: 1, exp: 'Государственность развивалась от уйсунов, кангюев, гуннов и сарматов к тюркским каганатам.' },
+      { id: 102, topicId: 1, era: 1, q: 'В каком веке на территории Казахстана утвердилась империя Чингисхана?', opts: ['IX в.', 'XI в.', 'XIII в.', 'XV в.'], a: 2, exp: 'В XIII в. земли Казахстана вошли в состав империи Чингисхана и улусов.' },
+      { id: 103, topicId: 1, era: 1, q: 'Какое государство существовало на территории Казахстана в 756–940 гг.?', opts: ['Тюркский каганат', 'Западнотюркский каганат', 'Восточнотюркский каганат', 'Карлукский каганат'], a: 3, exp: 'Карлукский каганат существовал в 756–940 гг.' },
+      // Тема 2
+      { id: 201, topicId: 2, era: 1, q: 'В каком году первое упоминание о тюрках появилось в китайских источниках?', opts: ['542 г.', '552 г.', '568 г.', '603 г.'], a: 0, exp: 'В 542 г. тюрки впервые упоминаются в китайских летописях.' },
+      { id: 202, topicId: 2, era: 1, q: 'Кто возглавил посольство тюрков в Византию в 568 году?', opts: ['Истеми', 'Бумын', 'Маниах', 'Тардуш'], a: 2, exp: 'Согдийский посол Маниах возглавил посольство в Константинополь в 568 г.' },
+      { id: 203, topicId: 2, era: 1, q: 'Какую дань платила Персия тюркам после конфликта из-за эфталитов?', opts: ['100 тыс. тюков шёлка', '10 тыс. лошадей', '20 тыс. дирхемов', '40 тыс. золотых монет'], a: 3, exp: 'Персия обязалась выплачивать 40 тыс. золотых монет.' },
+      // Тема 3
+      { id: 301, topicId: 3, era: 1, q: 'Как называлась летняя ставка Западнотюркского каганата?', opts: ['Минбулак', 'Суяб', 'Кунгут', 'Имакия'], a: 0, exp: 'Зимней ставкой был Суяб, а летней — Минбулак близ Испиджаба.' },
+      { id: 302, topicId: 3, era: 1, q: 'Что означает понятие «он ок будун»?', opts: ['Союз семи племён', '«Десятистрельный племенной союз»', 'Почтовая служба', 'Налог с оседлых'], a: 1, exp: 'Он ок будун — союз 5 племён нушеби и 5 племён дулу.' },
+      { id: 303, topicId: 3, era: 1, q: 'Какой византийский император возложил корону на кагана Тон-ябгу?', opts: ['Юстиниан', 'Константин', 'Ираклий', 'Маврикий'], a: 2, exp: 'Император Ираклий поблагодарил Тон-ябгу за союз в Закавказье.' },
+      // Тема 4
+      { id: 401, topicId: 4, era: 1, q: 'В каком году был воссоздан Восточнотюркский каганат?', opts: ['603 г.', '656 г.', '682 г.', '704 г.'], a: 2, exp: 'В 682 г. Восточнотюркский каганат возродился после войн с Китаем.' },
+      { id: 402, topicId: 4, era: 1, q: 'Кто был братом и полководцем Бильге-кагана?', opts: ['Тардуш', 'Культегин', 'Учлик', 'Сулу'], a: 1, exp: 'Культегин — знаменитый полководец, умер в 731 г.' },
+      { id: 403, topicId: 4, era: 1, q: 'В каком году уйгуры и карлуки сокрушили Восточнотюркский каганат?', opts: ['744 г.', '716 г.', '731 г.', '756 г.'], a: 0, exp: 'В 744 г. династия Ашина завершила существование.' },
+      // Тема 5
+      { id: 501, topicId: 5, era: 1, q: 'Кто основал Тюргешский каганат в 704 году?', opts: ['Сакал', 'Сулу', 'Жыпыр', 'Учлик-каган'], a: 3, exp: 'Учлик-каган основал династию и разделил страну на 20 уделов.' },
+      { id: 502, topicId: 5, era: 1, q: 'Какое прозвище арабы дали тюргешскому кагану Сулу?', opts: ['Салкам', 'Абу Музахим (Бодливый)', 'Ликург степей', 'Кроткий'], a: 1, exp: 'За стойкое сопротивление арабам Сулу прозвали «Абу Музахим».' },
+      { id: 503, topicId: 5, era: 1, q: 'В каком году произошла Атлахская битва близ Тараза?', opts: ['748 г.', '751 г.', '756 г.', '840 г.'], a: 1, exp: 'В 751 г. арабы и карлуки разгромили китайские войска.' },
+      // Тема 6
+      { id: 601, topicId: 6, era: 1, q: 'Какую причину переселения согдийцев в Жетысу выделял академик В. Бартольд?', opts: ['Войны с жужанями', 'Опустынивание', 'Расширение торговых связей', 'Нашествие гуннов'], a: 2, exp: 'В. Бартольд связывал переселение согдийцев с развитием торговли.' },
+      { id: 602, topicId: 6, era: 1, q: 'На каких языках, по Махмуду Кашгари, говорили жители Баласагуна и Тараза?', opts: ['На согдийском и тюркском', 'На китайском и арабском', 'На монгольском и греческом', 'На латинском и персидском'], a: 0, exp: 'Жители Баласагуна и Тараза владели согдийским и тюркским языками.' },
+      { id: 603, topicId: 6, era: 1, q: 'Какое политическое событие ускорило переселение согдийцев в VII–VIII вв.?', opts: ['Набеги сарматов', 'Распад Золотой Орды', 'Война с Джунгарией', 'Арабское нашествие в Среднюю Азию'], a: 3, exp: 'Арабское завоевание Согда вызвало волну переселения в Жетысу.' },
+      // Тема 7
+      { id: 701, topicId: 7, era: 1, q: 'Какое племя являлось ведущим в Карлукском каганате?', opts: ['Дулу', 'Булак', 'Нушеби', 'Чигиль'], a: 1, exp: 'Ведущим племенем карлукского союза было племя булак.' },
+      { id: 702, topicId: 7, era: 1, q: 'В каком году карлукский джабгу принял титул кагана?', opts: ['744 г.', '756 г.', '840 г.', '940 г.'], a: 2, exp: 'После разгрома Уйгурского каганата в 840 г. правитель карлуков стал каганом.' },
+      { id: 703, topicId: 7, era: 1, q: 'Сколько городов и поселений в стране карлуков называет «Худуд аль-алам»?', opts: ['25', '10', '16', '50'], a: 0, exp: 'Источник X в. насчитывает 25 городов и поселений карлуков.' },
+      // Тема 8
+      { id: 801, topicId: 8, era: 1, q: 'Какой город был столицей Огузского государства?', opts: ['Суяб', 'Имакия', 'Янгикент', 'Баласагун'], a: 2, exp: 'Столица огузов — г. Янгикент на Сырдарье.' },
+      { id: 802, topicId: 8, era: 1, q: 'С кем огузы заключили военный союз в 965 году против Хазарского каганата?', opts: ['С Китаем', 'С Саманидами', 'С Волжской Булгарией', 'С Киевской Русью'], a: 3, exp: 'В 965 г. огузы в союзе с князем Святославом разгромили хазар.' },
+      { id: 803, topicId: 8, era: 1, q: 'Как назывался главный военачальник армии у огузов?', opts: ['Сюбаши', 'Атабек', 'Инал', 'Тудун'], a: 0, exp: 'Сюбаши — главнокомандующий огузским войском.' },
+      // Тема 9
+      { id: 901, topicId: 9, era: 1, q: 'Как называлась столица Кимакского каганата на р. Иртыш?', opts: ['Янгикент', 'Имакия', 'Сыгнак', 'Суяб'], a: 1, exp: 'Первая столица — Имакия, вторая ставка — Карантия на оз. Алаколь.' },
+      { id: 902, topicId: 9, era: 1, q: 'Сколько племён входило в союз кимаков?', opts: ['5', '12', '7', '24'], a: 2, exp: 'Кимакский союз объединял 7 племён.' },
+      { id: 903, topicId: 9, era: 1, q: 'Какой арабский географ описал 16 городов кимаков?', opts: ['Аль-Фараби', 'Махмуд Кашгари', 'Рашид ад-Дин', 'Аль-Идриси'], a: 3, exp: 'Аль-Идриси привёл сведения о 16 городах кимаков.' },
+      // Тема 10
+      { id: 1001, topicId: 10, era: 1, q: 'В каком году Муса-хан объявил ислам государственной религией Караханидов?', opts: ['960 г.', '942 г.', '999 г.', '1141 г.'], a: 0, exp: 'В 960 г. ислам впервые в истории Казахстана стал государственной религией.' },
+      { id: 1002, topicId: 10, era: 1, q: 'Какой вид землевладения принадлежал мусульманским религиозным учреждениям?', opts: ['Икта', 'Мильк', 'Вакуф', 'Коммендация'], a: 2, exp: 'Вакуфные земли освобождались от налогов.' },
+      { id: 1003, topicId: 10, era: 1, q: 'Кто был основателем династии Караханидов (942–955 гг.)?', opts: ['Муса-хан', 'Сатук Богра-хан', 'Елюй Даши', 'Тоглук-Тимур'], a: 1, exp: 'Сатук Богра-хан основал государство Караханидов.' },
+      // Тема 11
+      { id: 1101, topicId: 11, era: 1, q: 'Как переводится этноним «найман»?', opts: ['«Управлять»', '«Вольный»', '«Крепкий»', '«Восемь» (Секиз)'], a: 3, exp: 'Найман означает «восемь».' },
+      { id: 1102, topicId: 11, era: 1, q: 'Какой город был столицей государства найманов?', opts: ['Балыкты', 'Битобе', 'Гуз орда', 'Алмалык'], a: 0, exp: 'Столица найманов — г. Балыкты на берегу Орхона.' },
+      { id: 1103, topicId: 11, era: 1, q: 'В каком году найманы были окончательно разгромлены монголами?', opts: ['1007 г.', '1201 г.', '1204 г.', '1212 г.'], a: 2, exp: 'В 1204 г. найманы потерпели поражение, Кучлук ушёл в Семиречье.' },
+      // Тема 12
+      { id: 1201, topicId: 12, era: 1, q: 'Какой город был столицей кереитов?', opts: ['Балыкты', 'Битобе (Хатун-балык)', 'Сыгнак', 'Тараз'], a: 1, exp: 'Столица кереитов находилась в г. Битобе.' },
+      { id: 1202, topicId: 12, era: 1, q: 'При каком хане кереитов воспитывался молодой Темучин?', opts: ['Маркус-хан', 'Куржакуз-хан', 'Кучлук-хан', 'Тогрул (Торы) хан'], a: 3, exp: 'Темучин воспитывался при дворе Тогрул-хана.' },
+      { id: 1203, topicId: 12, era: 1, q: 'Какую религию приняли кереиты в 1007 году?', opts: ['Христианство (несторианство)', 'Ислам', 'Буддизм', 'Зороастризм'], a: 0, exp: 'В 1007 г. кереиты и найманы приняли несторианство.' },
+      // Тема 13
+      { id: 1301, topicId: 13, era: 1, q: 'Кто из жалаиров объявил себя гурханом в 1201 году?', opts: ['Мукылай', 'Кадыргали', 'Жамука', 'Елюй Даши'], a: 2, exp: 'Жамука создал государство жалаиров и объявил себя гурханом.' },
+      { id: 1302, topicId: 13, era: 1, q: 'Кто был одним из главных полководцев Чингисхана из племени жалаир?', opts: ['Жамука', 'Мукылай', 'Тогрул', 'Каир-хан'], a: 1, exp: 'Мукылай — выдающийся полководец монгольской армии.' },
+      { id: 1303, topicId: 13, era: 1, q: 'Как переводится этноним «жалаир» с тюркского?', opts: ['«Восемь»', '«Сильный»', '«Степной»', '«Управлять»'], a: 3, exp: 'Жалаир означает «управлять».' },
+      // Тема 14
+      { id: 1401, topicId: 14, era: 1, q: 'Как называлась ставка Елюй Даши близ Баласагуна?', opts: ['Гуз орда', 'Алмалык', 'Балыкты', 'Сарай-Бату'], a: 0, exp: 'Гуз орда — столица государства каракитаев.' },
+      { id: 1402, topicId: 14, era: 1, q: 'Какой титул носил верховный правитель каракитаев?', opts: ['Каган', 'Джабгу', 'Гурхан', 'Шад-тутук'], a: 2, exp: 'Гурхан означает «хан ханов».' },
+      { id: 1403, topicId: 14, era: 1, q: 'В какой битве 1141 года каракитаи разгромили сельджуков и Караханидов?', opts: ['Атлахской', 'Катванской', 'Батпактинской', 'Орбулакской'], a: 1, exp: 'Катванская битва 1141 г. принесла каракитаям власть в Мавераннахре.' },
+      // Тема 15
+      { id: 1501, topicId: 15, era: 1, q: 'Какой город был ставкой левого крыла Кыпчакского ханства?', opts: ['Сарай', 'Суяб', 'Тараз', 'Сыгнак'], a: 3, exp: 'Левое (Восточно-кыпчакское) крыло базировалось в Сыгнаке.' },
+      { id: 1502, topicId: 15, era: 1, q: 'Из какого рода происходила ханская династия кыпчаков?', opts: ['Ашина', 'Дулат', 'Ель-борили', 'Мангыт'], a: 2, exp: 'Династия кыпчакских ханов происходила из рода ель-борили.' },
+      { id: 1503, topicId: 15, era: 1, q: 'Как назывались обедневшие скотоводы, перешедшие к земледелию?', opts: ['Жатаки', 'Беки', 'Баскаки', 'Тарханы'], a: 0, exp: 'Жатаки — оседлые обедневшие скотоводы.' },
+      // Тема 16
+      { id: 1601, topicId: 16, era: 1, q: 'Кто расшифровал древнетюркское руническое письмо в 1893 году?', opts: ['Ф. Рихтгофен', 'В. Томсен', 'В. Бартольд', 'А. Левшин'], a: 1, exp: 'Датчанин В. Томсен расшифровал орхонские надписи (первое слово — «Тенгри»).' },
+      { id: 1602, topicId: 16, era: 1, q: 'Что такое сардоба?', opts: ['Каменное изваяние', 'Жилище кочевника', 'Купольное сооружение над колодцем', 'Монета тюргешей'], a: 2, exp: 'Сардобы строились вдоль караванных путей над колодцами.' },
+      { id: 1603, topicId: 16, era: 1, q: 'Какой элемент НЕ входил в трёхчастную структуру средневекового города?', opts: ['Цитадель', 'Шахристан', 'Рабад', 'Сардоба'], a: 3, exp: 'Город делился на цитадель, шахристан и рабад.' },
+      // Тема 17
+      { id: 1701, topicId: 17, era: 1, q: 'Кто и в каком году ввёл термин «Великий шёлковый путь»?', opts: ['Ф. Рихтгофен, 1877 г.', 'В. де Рубрук, 1253 г.', 'Менандр, 568 г.', 'Аль-Идриси, XII в.'], a: 0, exp: 'Немецкий географ Ф. Рихтгофен ввёл этот термин в 1877 г.' },
+      { id: 1702, topicId: 17, era: 1, q: 'Какой город Южного Казахстана был главным узлом многих караванных путей?', opts: ['Ашнас', 'Отрар', 'Алматы', 'Сумбе'], a: 1, exp: 'Отрар являлся главным перекрёстком ВШП в Южном Казахстане.' },
+      { id: 1703, topicId: 17, era: 1, q: 'Какое событие стало одной из причин упадка ВШП в конце XV века?', opts: ['Открытие морского пути из Европы в Азию', 'Падение Тюркского каганата', 'Образование ханства Абулхаира', 'Смерть Сулу-кагана'], a: 0, exp: 'Развитие морской торговли вытеснило сухопутные караваны.' },
+      // Тема 18
+      { id: 1801, topicId: 18, era: 1, q: 'Какой труд написал Юсуф Баласагуни?', opts: ['«Дивани хикмет»', '«Дивани лугат ат-тюрк»', '«Кутадгу билиг»', '«Дар истины»'], a: 2, exp: '«Кутадгу билиг» («Знание, приносящее счастье») — труд Юсуфа Баласагуни.' },
+      { id: 1802, topicId: 18, era: 1, q: 'Кого называли «Вторым учителем» после Аристотеля?', opts: ['Ходжу Ахмеда Ясауи', 'Махмуда Кашгари', 'Ахмеда Иугнеки', 'Абу-Насыра аль-Фараби'], a: 3, exp: 'Аль-Фараби родился в Фарабе (Отраре) и получил почётное прозвище «Второй учитель».' },
+      { id: 1803, topicId: 18, era: 1, q: 'Какой учёный составил «Дивани лугат ат-тюрк»?', opts: ['Махмуд Кашгари', 'Кадыргали Жалаири', 'М. Х. Дулати', 'Юсуф Баласагуни'], a: 0, exp: 'Махмуд Кашгари создал знаменитый словарь тюркских наречий.' },
+      // Тема 19
+      { id: 1901, topicId: 19, era: 2, q: 'В каком году на курултае Темучин был провозглашён Чингисханом?', opts: ['1203 г.', '1206 г.', '1218 г.', '1227 г.'], a: 1, exp: 'Весной 1206 г. Темучин получил титул Чингисхана.' },
+      { id: 1902, topicId: 19, era: 2, q: 'Как называлась почтовая система связи в Монгольской империи?', opts: ['Яса', 'Тумен', 'Система «ямов»', 'Кул'], a: 2, exp: 'Ямы — почтовые станции для быстрой смены коней.' },
+      { id: 1903, topicId: 19, era: 2, q: 'Сколько воинов составлял один тумен?', opts: ['100', '1000', '5000', '10 000'], a: 3, exp: 'Тумен — военное соединение из 10 тыс. воинов.' },
+      // Тема 20
+      { id: 2001, topicId: 20, era: 2, q: 'Кто правил Отраром во время «Отрарской катастрофы» 1218 года?', opts: ['Каир-хан', 'Кучлук-хан', 'Тохтамыш', 'Бату'], a: 0, exp: 'Каир-хан приказал перебить монгольский торговый караван.' },
+      { id: 2002, topicId: 20, era: 2, q: 'В чей улус вошло Семиречье (центр — г. Алмалы)?', opts: ['Джучи', 'Угедея', 'Чагатая', 'Тулуя'], a: 2, exp: 'Южный Казахстан и Жетысу вошли в улус Чагатая.' },
+      { id: 2003, topicId: 20, era: 2, q: 'Как сократилось число городов Казахстана после монгольского нашествия?', opts: ['С 100 до 50', 'С 220 до 20', 'С 300 до 100', 'С 80 до 40'], a: 1, exp: 'Число городов упало с 220 до 20.' },
+      // Тема 21
+      { id: 2101, topicId: 21, era: 2, q: 'При каком хане ислам стал госрелигией Золотой Орды в 1312 году?', opts: ['Бату', 'Берке', 'Менгу-Темир', 'Узбек-хан'], a: 3, exp: 'Узбек-хан (1312–1342) объявил ислам государственной религией.' },
+      { id: 2102, topicId: 21, era: 2, q: 'Какой период называют «Великой смутой» в Золотой Орде?', opts: ['1359–1379 гг.', '1227–1255 гг.', '1312–1342 гг.', '1389–1395 гг.'], a: 0, exp: 'За 20 лет «Великой смуты» сменилось около 20 ханов.' },
+      { id: 2103, topicId: 21, era: 2, q: 'Кто сжёг Москву в 1382 году?', opts: ['Бату', 'Тохтамыш', 'Мамай', 'Бердибек'], a: 1, exp: 'Хан Тохтамыш совершил поход на Москву в 1382 г.' },
+      // Тема 22
+      { id: 2201, topicId: 22, era: 2, q: 'Какой город был столицей Белой Орды (Ак Орды)?', opts: ['Сарай-Бату', 'Алмалык', 'Сыгнак', 'Сарайчик'], a: 2, exp: 'Столица Ак Орды находилась в г. Сыгнак.' },
+      { id: 2202, topicId: 22, era: 2, q: 'Какое второе название имела Ак Орда?', opts: ['Чагатайский улус', 'Узбекский улус', 'Могулистан', 'Ногайская Орда'], a: 1, exp: 'Территорию Ак Орды также называли Узбекским улусом.' },
+      { id: 2203, topicId: 22, era: 2, q: 'В каком году погиб хан Барак и власть перешла к Абулхаиру?', opts: ['1365 г.', '1395 г.', '1425 г.', '1428 г.'], a: 3, exp: 'В 1428 г. после гибели Барака к власти пришёл Абулхаир.' },
+      // Тема 23
+      { id: 2301, topicId: 23, era: 2, q: 'Кто стал первым ханом Могулистана в 1348 году?', opts: ['Тоглук-Тимур', 'Ильяс-Ходжа', 'Есен-Буга', 'Кебек-хан'], a: 0, exp: 'Эмир Пуладчи возвёл на трон Тоглук-Тимура.' },
+      { id: 2302, topicId: 23, era: 2, q: 'В каком году произошла Батпактинская («Грязевая») битва?', opts: ['1348 г.', '1365 г.', '1370 г.', '1405 г.'], a: 1, exp: 'В 1365 г. Ильяс-Ходжа разбил войска Эмира Тимура.' },
+      { id: 2303, topicId: 23, era: 2, q: 'Какой хан Могулистана дружелюбно принял Керея и Жаныбека?', opts: ['Тоглук-Тимур', 'Хызр-Ходжа', 'Есен-Буга', 'Мухаммад-хан'], a: 2, exp: 'Есен-Буга предоставил султанам земли в долинах Шу и Таласа.' },
+      // Тема 24
+      { id: 2401, topicId: 24, era: 2, q: 'В каком городе умер Эмир Тимур в 1405 году?', opts: ['Самарканд', 'Бухара', 'Туркестан', 'Отрар'], a: 3, exp: 'Тимур скончался в 1405 г. в Отраре перед походом на Китай.' },
+      { id: 2402, topicId: 24, era: 2, q: 'В каких годах Тимур совершил три похода против Золотой Орды?', opts: ['1389, 1391, 1395 гг.', '1365, 1370, 1380 гг.', '1398, 1402, 1405 гг.', '1348, 1359, 1365 гг.'], a: 0, exp: 'Эти три похода сильно ослабили Золотую Орду.' },
+      { id: 2403, topicId: 24, era: 2, q: 'Какой девиз был у Эмира Тимура?', opts: ['«Один хан — один закон»', '«Расти ва русти» («Справедливость и сила»)', '«Мир и торговля»', '«Свобода и честь»'], a: 1, exp: 'Девиз Тимура — «Расти ва русти».' },
+      // Тема 25
+      { id: 2501, topicId: 25, era: 2, q: 'В каком году образовалось ханство Абулхаира?', opts: ['1405 г.', '1423 г.', '1428 г.', '1457 г.'], a: 2, exp: 'Ханство образовалось в 1428 г. после распада Ак Орды.' },
+      { id: 2502, topicId: 25, era: 2, q: 'В каком году Абулхаир потерпел поражение от ойратов у Сыгнака?', opts: ['1428 г.', '1457 г.', '1465 г.', '1468 г.'], a: 1, exp: 'Поражение 1457 г. подорвало авторитет Абулхаира.' },
+      { id: 2503, topicId: 25, era: 2, q: 'Кто захватил Самарканд и Бухару в 1500 году?', opts: ['Есен-Буга', 'Касым-хан', 'Барак', 'Мухаммед Шайбани'], a: 3, exp: 'Внук Абулхаира Мухаммед Шайбани овладел Мавераннахром.' },
+      // Тема 26
+      { id: 2601, topicId: 26, era: 2, q: 'Какой город был столицей Ногайской Орды?', opts: ['Сарайчик', 'Сыгнак', 'Алмалык', 'Суяб'], a: 0, exp: 'Столица Ногайской Орды — г. Сарайчик.' },
+      { id: 2602, topicId: 26, era: 2, q: 'Какое племя составляло основу населения Ногайской Орды?', opts: ['Дулаты', 'Кереиты', 'Мангыты', 'Жалаиры'], a: 2, exp: 'Основу Ногайской Орды составляли мангыты.' },
+      { id: 2603, topicId: 26, era: 2, q: 'Кто называл ногаев и казахов «двумя родными ордами»?', opts: ['А. Левшин', 'Шокан Уалиханов', 'М. Х. Дулати', 'В. Бартольд'], a: 1, exp: 'Это определение дал Шокан Уалиханов.' },
+      // Тема 27
+      { id: 2701, topicId: 27, era: 2, q: 'Как назывались наследственные земли Чингизидов («приданое»)?', opts: ['Вакуф', 'Тарханство', 'Икта', 'Инджу'], a: 3, exp: 'Инджу — наследственные владения потомков Чингисхана.' },
+      { id: 2702, topicId: 27, era: 2, q: 'Какой налог взимался с кочевников в размере 1% от поголовья скота?', opts: ['Капшуыр', 'Тагар', 'Калан', 'Ушур'], a: 0, exp: 'Капшуыр — скотоводческий налог (1%).' },
+      { id: 2703, topicId: 27, era: 2, q: 'В каком году прошла денежная реформа хана Кебека?', opts: ['1269 г.', '1312 г.', '1321 г.', '1365 г.'], a: 2, exp: 'В 1321 г. Кебек ввёл серебряную монету «кебек».' },
+      // Тема 28
+      { id: 2801, topicId: 28, era: 2, q: 'По чьему приказу был возведён мавзолей Ходжи Ахмеда Ясауи?', opts: ['Бату', 'Эмира Тимура', 'Узбек-хана', 'Абулхаира'], a: 1, exp: 'Тимур приказал построить величественный мавзолей в Ясах (Туркестане).' },
+      { id: 2802, topicId: 28, era: 2, q: 'Где хранится памятник кыпчакского языка «Кодекс Куманикус»?', opts: ['В Стамбуле', 'В Каире', 'В Венеции', 'В Самарканде'], a: 2, exp: 'Рукопись хранится в Венеции.' },
+      { id: 2803, topicId: 28, era: 2, q: 'Кого считают первым жырау Казахского ханства?', opts: ['Асана Кайгы', 'Кетбугу', 'Сыпыра-жырау', 'Кодан-Тайши'], a: 0, exp: 'Асан Кайгы стал первым жырау Казахского ханства.' },
+      // Тема 29
+      { id: 2901, topicId: 29, era: 3, q: 'Кто указал дату образования Казахского ханства (1465–1466 гг.)?', opts: ['Утемис Хаджи', 'Кадыргали Жалаири', 'Бабур', 'Мухаммед Хайдар Дулати'], a: 3, exp: 'М. Х. Дулати описал это в «Тарих-и-Рашиди».' },
+      { id: 2902, topicId: 29, era: 3, q: 'Где было провозглашено Казахское ханство в 1465 году?', opts: ['Козыбасы', 'Сыгнак', 'Сарайчик', 'Сауран'], a: 0, exp: 'В долинах Шу и Таласа (местность Козыбасы).' },
+      { id: 2903, topicId: 29, era: 3, q: 'В каком году произошла битва под Мервом, где погиб М. Шайбани?', opts: ['1468 г.', '1500 г.', '1510 г.', '1513 г.'], a: 2, exp: 'Осенью 1510 г. держава Шайбанидов распалась на Бухарское и Хивинское ханства.' },
+      // Тема 30
+      { id: 3001, topicId: 30, era: 3, q: 'Кто стал первым ханом Казахского ханства по старшинству?', opts: ['Жаныбек', 'Керей', 'Бурундук', 'Касым'], a: 1, exp: 'Первым ханом стал Керей (1465–1474).' },
+      { id: 3002, topicId: 30, era: 3, q: 'Сколько примерно человек откочевало с Кереем и Жаныбеком?', opts: ['200 тыс.', '20 тыс.', '50 тыс.', '1 млн'], a: 0, exp: 'Численность переселенцев достигла 200 тыс. человек.' },
+      { id: 3003, topicId: 30, era: 3, q: 'От какого хана откочевали султаны Керей и Жаныбек?', opts: ['Есен-Буги', 'Барака', 'Абулхаира', 'Тохтамыша'], a: 2, exp: 'Откочёвка была формой протеста против власти хана Абулхаира.' },
+      // Тема 31
+      { id: 3101, topicId: 31, era: 3, q: 'Чьим сыном был хан Бурундук (Мурундук)?', opts: ['Жаныбека', 'Барака', 'Касыма', 'Керея'], a: 3, exp: 'Бурундук был сыном первого хана Керея.' },
+      { id: 3102, topicId: 31, era: 3, q: 'В какой город удалился Бурундук-хан около 1511 года?', opts: ['Самарканд', 'Бухару', 'Ташкент', 'Сарайчик'], a: 0, exp: 'Бурундук с приближёнными удалился в Самарканд.' },
+      { id: 3103, topicId: 31, era: 3, q: 'Сколько лет Бурундук формально оставался ханом?', opts: ['Около 5 лет', 'Более 30 лет', '10 лет', '15 лет'], a: 1, exp: 'Он правил в 1474–1511 гг., но реальная власть перешла к Касыму.' },
+      // Тема 32
+      { id: 3201, topicId: 32, era: 3, q: 'В каком году город Сайрам был сдан Касым-хану без боя?', opts: ['1510 г.', '1511 г.', '1513 г.', '1518 г.'], a: 2, exp: 'В 1513 г. правитель Сайрама сдал город Касыму.' },
+      { id: 3202, topicId: 32, era: 3, q: 'Какое войско, по данным Дулати, мог выставить Касым-хан?', opts: ['50 тыс.', '100 тыс.', '200 тыс.', '300 тыс.'], a: 3, exp: 'При 1 млн населения армия достигала 300 тыс. человек.' },
+      { id: 3203, topicId: 32, era: 3, q: 'Сколько разделов включал свод законов «Қасым ханның қасқа жолы»?', opts: ['5', '3', '7', '10'], a: 0, exp: 'Имущественный, уголовный, военный, посольский обычай и закон общественности.' },
+      // Тема 33
+      { id: 3301, topicId: 33, era: 3, q: 'В каком году погиб сын Касым-хана Мамаш?', opts: ['1518 г.', '1522 г.', '1538 г.', '1580 г.'], a: 1, exp: 'Мамаш погиб в 1522 г. в одном из сражений.' },
+      { id: 3302, topicId: 33, era: 3, q: 'На какие десятилетия пришёлся кризис («Смутное время») после Касыма?', opts: ['50–60-е гг. XV в.', '80–90-е гг. XVI в.', '20–30-е гг. XVI в.', '10–20-е гг. XVII в.'], a: 2, exp: '20–30-е гг. XVI в. — время правления Мамаша, Тахира и Буйдаша.' },
+      { id: 3303, topicId: 33, era: 3, q: 'Какого хана источники называли «злым, жестоким и подозрительным»?', opts: ['Касыма', 'Хакназара', 'Есима', 'Тахира'], a: 3, exp: 'Такую характеристику получил Тахир-хан.' },
+      // Тема 34
+      { id: 3401, topicId: 34, era: 3, q: 'С кем Хакназар-хан заключил «клятвенный договор» против Баба-султана?', opts: ['С Абдаллахом II', 'С Имамкули', 'С Кучумом', 'С Иваном Грозным'], a: 0, exp: 'Союз был заключён с бухарским ханом Абдаллахом II.' },
+      { id: 3402, topicId: 34, era: 3, q: 'Каким купцам Иван Грозный выдал грамоту на торговлю с казахами?', opts: ['Ганзейским', 'Строгановым', 'Бухарским', 'Самаркандским'], a: 1, exp: 'Грамота была выдана русским купцам Строгановым.' },
+      { id: 3403, topicId: 34, era: 3, q: 'В каком году погиб Хакназар-хан?', opts: ['1538 г.', '1573 г.', '1580 г.', '1582 г.'], a: 2, exp: 'В 1580 г. Хакназар погиб по приказу Баба-султана.' },
+      // Тема 35
+      { id: 3501, topicId: 35, era: 3, q: 'В каком возрасте Шигай-хан был избран на престол?', opts: ['30 лет', '50 лет', '65 лет', '80 лет'], a: 3, exp: 'Шигай был избран в 80-летнем возрасте как старший чингизид.' },
+      { id: 3502, topicId: 35, era: 3, q: 'Против кого Шигай-хан начал войну в союзе с Абдаллахом II?', opts: ['Против Баба-султана', 'Против М. Шайбани', 'Против Имамкули', 'Против Батура'], a: 0, exp: 'Шигай и Тауекел мстили Баба-султану за гибель Хакназара.' },
+      { id: 3503, topicId: 35, era: 3, q: 'В каком году был разбит Баба-султан и умер Шигай-хан?', opts: ['1580 г.', '1582 г.', '1594 г.', '1598 г.'], a: 1, exp: 'Это произошло в 1582 г.' },
+      // Тема 36
+      { id: 3601, topicId: 36, era: 3, q: 'Что означает имя Тауекел в переводе с арабского?', opts: ['«Сильный»', '«Вольный»', '«Упование»', '«Справедливый»'], a: 2, exp: 'Тауекел переводится как «упование».' },
+      { id: 3602, topicId: 36, era: 3, q: 'В каком году Тауекел-хан отправил посольство в Москву за «огненным боем»?', opts: ['1582 г.', '1583 г.', '1598 г.', '1594 г.'], a: 3, exp: 'Посольство 1594 г. добивалось освобождения Ораз-Мухаммеда и оружия.' },
+      { id: 3603, topicId: 36, era: 3, q: 'Какая династия сменила Шайбанидов в Средней Азии после смерти Тауекела?', opts: ['Аштарханиды', 'Тимуриды', 'Саманиды', 'Ашина'], a: 0, exp: 'В 1598 г. к власти пришли Аштарханиды.' },
+      // Тема 37
+      { id: 3701, topicId: 37, era: 3, q: 'Какой город стал столицей Казахского ханства при Есим-хане?', opts: ['Самарканд', 'Туркестан', 'Сыгнак', 'Сарайчик'], a: 1, exp: 'Туркестан стал столицей и местом захоронения Есим-хана.' },
+      { id: 3702, topicId: 37, era: 3, q: 'Как называется подавление мятежа Турсуна в 1627 году?', opts: ['«Отрарская катастрофа»', '«Мервская катастрофа»', '«Катаганское побоище»', '«Великая смута»'], a: 2, exp: 'Род катаган, поддержавший Турсуна, был наказан.' },
+      { id: 3703, topicId: 37, era: 3, q: 'Сколько лет длилась казахско-бухарская война при хане Есиме (1603–1624 гг.)?', opts: ['5 лет', '10 лет', '15 лет', 'Более 20 лет'], a: 3, exp: 'Война 1603–1624 гг. длилась более 20 лет.' },
+      // Тема 38
+      { id: 3801, topicId: 38, era: 3, q: 'В каком году образовалось Джунгарское ханство?', opts: ['1635 г.', '1629 г.', '1643 г.', '1652 г.'], a: 0, exp: 'Ойраты объединились в Джунгарское ханство в 1635 г.' },
+      { id: 3802, topicId: 38, era: 3, q: 'Кто пришёл на помощь Жангир-хану в Орбулакской битве с 20-тысячным войском?', opts: ['Богенбай-батыр', 'Жалантос-батыр', 'Карасай-батыр', 'Агынтай-батыр'], a: 1, exp: 'Правитель Самарканда Жалантос-батыр ударил в тыл джунгарам.' },
+      { id: 3803, topicId: 38, era: 3, q: 'В каком году погиб Жангир-хан в бою с джунгарами?', opts: ['1643 г.', '1648 г.', '1652 г.', '1680 г.'], a: 2, exp: 'Жангир-хан погиб в 1652 г., похоронен в Туркестане.' },
+      // Тема 39
+      { id: 3901, topicId: 39, era: 3, q: 'Как А. И. Левшин назвал Тауке-хана?', opts: ['«Вторым учителем»', '«Салкамом»', '«Бодливым»', '«Ликургом орд казачьих»'], a: 3, exp: 'Русский историк сравнил Тауке со спартанским законодателем Ликургом.' },
+      { id: 3902, topicId: 39, era: 3, q: 'Где в 1710 году прошёл курултай трёх жузов для отпора джунгарам?', opts: ['В Каракумах', 'В Культобе', 'В Козыбасы', 'У Айгыр-Жар'], a: 0, exp: 'На курултае в Каракумах создано ополчение во главе с Богенбаем.' },
+      { id: 3903, topicId: 39, era: 3, q: 'Сколько городов в Присырдарьинском регионе подчинялось Тауке-хану?', opts: ['12', '32', '18', '25'], a: 1, exp: 'Число подвластных городов достигло 32.' },
+      // Тема 40
+      { id: 4001, topicId: 40, era: 3, q: 'Какой великий бий правил в Ташкенте 12 лет и способствовал возвышению Абылая?', opts: ['Казыбек-би', 'Айтеке-би', 'Толе-би', 'Бухар жырау'], a: 2, exp: 'Толе-би — великий бий Старшего жуза.' },
+      { id: 4002, topicId: 40, era: 3, q: 'Какой бий представлял Младший жуз и славился строгой справедливостью?', opts: ['Толе-би', 'Казыбек-би', 'Жиембет', 'Айтеке-би'], a: 3, exp: 'О нём говорили, что он «мог рассечь конский волос строго посередине».' },
+      { id: 4003, topicId: 40, era: 3, q: 'Как враги прозвали Казыбек-би за его ораторский талант?', opts: ['«Каздауысты Казыбек»', '«Салкам»', '«Хан кыргызов»', '«Кроткий»'], a: 0, exp: 'Каздауысты — «с непревзойдённым голосом».' },
+      // Тема 41
+      { id: 4101, topicId: 41, era: 4, q: 'Кто входил в привилегированное сословие «ак суйек» («белая кость»)?', opts: ['Бии и батыры', 'Торе и ходжи', 'Баи и кедеи', 'Акыны и жырау'], a: 1, exp: 'Торе (чингизиды) и ходжи не входили в состав жузов.' },
+      { id: 4102, topicId: 41, era: 4, q: 'Как называлась традиция дележа скота избранного хана?', opts: ['Барымта', 'Аменгерство', 'Ханталапай', 'Тогыту'], a: 2, exp: 'Ханталапай — «ханская делёжка».' },
+      { id: 4103, topicId: 41, era: 4, q: 'Какое племенное объединение НЕ входило в Младший жуз?', opts: ['Байулы', 'Алимулы', 'Жетыру', 'Дулаты'], a: 3, exp: 'Дулаты входили в Старший жуз.' },
+      // Тема 42
+      { id: 4201, topicId: 42, era: 4, q: 'Какой размер куна назначался по «Жеты-Жаргы» за убийство мужчины?', opts: ['1000 баранов', '500 баранов', '100 баранов', '700 баранов'], a: 0, exp: 'За мужчину — 1000, за женщину — 500 баранов.' },
+      { id: 4202, topicId: 42, era: 4, q: 'С какого возраста наступала правовая ответственность по «Жеты-Жаргы»?', opts: ['С 10 лет', 'С 13 лет', 'С 16 лет', 'С 18 лет'], a: 1, exp: 'Ответственность и разрешение на брак наступали с 13 лет.' },
+      { id: 4203, topicId: 42, era: 4, q: 'До какого колена запрещалось вступать в брак?', opts: ['До третьего', 'До пятого', 'До седьмого', 'До девятого'], a: 2, exp: 'Запрещался брак между родственниками до седьмого колена.' },
+      // Тема 43
+      { id: 4301, topicId: 43, era: 4, q: 'Как называлось осеннее кочевье у казахов?', opts: ['Кыстау', 'Коктеу', 'Жайляу', 'Кузеу'], a: 3, exp: 'Кузеу — осенняя кочёвка с охотой с беркутами.' },
+      { id: 4302, topicId: 43, era: 4, q: 'Как назывались ямы для хранения зерна?', opts: ['Ура', 'Сардоба', 'Дын', 'Ауыл'], a: 0, exp: 'Для защиты зерна от отсыревания рыли ямы — ура.' },
+      { id: 4303, topicId: 43, era: 4, q: 'Какой город был предметом 100-летних войн с узбекскими ханами?', opts: ['Сайрам', 'Сауран', 'Отрар', 'Тараз'], a: 1, exp: 'Сауран — неприступная крепость и крупный торговый центр.' },
+      // Тема 44
+      { id: 4401, topicId: 44, era: 4, q: 'Как называется песня-плач об умершем?', opts: ['Беташар', 'Жарапазан', 'Жоктау', 'Естирту'], a: 2, exp: 'Жоктау — обрядовая песня-плач.' },
+      { id: 4402, topicId: 44, era: 4, q: 'Как назывались состязания акынов на праздниках?', opts: ['Той', 'Курултай', 'Кенес', 'Айтысы'], a: 3, exp: 'Айтыс — песенное состязание импровизаторов.' },
+      { id: 4403, topicId: 44, era: 4, q: 'Как назывался обряд очищения огнём?', opts: ['Аластау', 'Тогыту', 'Калым', 'Ханталапай'], a: 0, exp: 'Аластау — изгнание злых духов с помощью огня.' },
+      // Тема 45
+      { id: 4501, topicId: 45, era: 4, q: 'Какой высокий свадебный головной убор украшался перьями филина?', opts: ['Кимешек', 'Саукеле', 'Жаулык', 'Борик'], a: 1, exp: 'Саукеле достигал высоты около 70 см.' },
+      { id: 4502, topicId: 45, era: 4, q: 'Из скольких компонентов готовился ритуальный наурыз коже?', opts: ['Из 5', 'Из 3', 'Из 7', 'Из 9'], a: 2, exp: 'Наурыз коже традиционно состоит из 7 компонентов.' },
+      { id: 4503, topicId: 45, era: 4, q: 'Как назывались мужские сапоги с высокими каблуками и длинными голенищами?', opts: ['Кебис', 'Шекпен', 'Тон', 'Шокайна'], a: 3, exp: 'Шокайна — традиционная обувь всадников.' },
+      // Тема 46
+      { id: 4601, topicId: 46, era: 4, q: 'Кто написал труд «Джами ат-таварих» («Сборник летописей»)?', opts: ['Кадыргали Жалаири', 'Бабур', 'Утемис Хаджи', 'Абулгази'], a: 0, exp: 'Труд написан на казахском языке арабским алфавитом (1600–1602 гг.).' },
+      { id: 4602, topicId: 46, era: 4, q: 'Какому автору принадлежит «Шынгыснаме» (XVI в.)?', opts: ['Усману Кухистани', 'Утемису Хаджи', 'Шах-Махмуду Чорасу', 'Дулати'], a: 1, exp: 'Утемис Хаджи описал историю династии Джучи.' },
+      { id: 4603, topicId: 46, era: 4, q: 'Какой хан Хивы написал «Шежире-и тюрк»?', opts: ['Мухаммед Шайбани', 'Имамкули', 'Абулгази Бахадур', 'Абдаллах II'], a: 2, exp: 'Абулгази Бахадур (1603–1664 гг.) — автор «Тюркской летописи».' }
+    ,
+      // --- ДОБАВЛЕННЫЕ ВОПРОСЫ ИЗ quiz_questions_2.js (300 шт., 10101–12015) ---
+      {"id": 10101, "topicId": 2, "era": 1, "q": "Какое государство считалось главным политическим центром (ставкой) раннего Тюркского каганата на востоке?", "opts": ["Суяб", "Алтай и район р. Орхон", "Янгикент", "Имакия"], "a": 1, "exp": "Первоначальные земли и центр Тюркского каганата находились в предгорьях Алтая."},
+      {"id": 10102, "topicId": 2, "era": 1, "q": "К какому году относится первое упоминание о тюрках в китайских источниках?", "opts": ["542 г.", "552 г.", "568 г.", "603 г."], "a": 0, "exp": "Первое упоминание о тюрках в китайских источниках датируется 542 годом."},
+      {"id": 10103, "topicId": 2, "era": 1, "q": "Кто основал Тюркский каганат в 552 году после разгрома жужаней?", "opts": ["Истеми-каган", "Бумын-каган", "Мукан-каган", "Тардуш"], "a": 1, "exp": "Бумын разгромил войско жужаней и в 552 г. провозгласил себя каганом."},
+      {"id": 10104, "topicId": 2, "era": 1, "q": "Какое значение имеет слово «тюрк» (связанное с родом ашина)?", "opts": ["«Свободный»", "«Крепкий, сильный»", "«Стрелок»", "«Кочевник»"], "a": 1, "exp": "Слово «тюрк» переводится как «крепкий, сильный»."},
+      {"id": 10105, "topicId": 2, "era": 1, "q": "Каким племенам первоначально подчинялись тюрки, выплачивая им дань железом?", "opts": ["Эфталитам", "Жужаням", "Киданям", "Уйгурам"], "a": 1, "exp": "До 552 г. тюрки находились под властью жужаней и платили им дань железом."},
+      {"id": 10106, "topicId": 2, "era": 1, "q": "В какие годы правил Мукан-каган, окончательно разгромивший жужаней?", "opts": ["552–553 гг.", "553–572 гг.", "576–603 гг.", "618–630 гг."], "a": 1, "exp": "Правление Мукан-кагана приходится на 553–572 гг."},
+      {"id": 10107, "topicId": 2, "era": 1, "q": "Кто был братом Бумына и правителем западных территорий Тюркского каганата?", "opts": ["Истеми", "Тобо", "Маниах", "Шегу"], "a": 0, "exp": "Истеми возглавил западные походы тюрков."},
+      {"id": 10108, "topicId": 2, "era": 1, "q": "В каком году посольство Маниаха прибыло в Византию (Константинополь)?", "opts": ["552 г.", "568 г.", "582 г.", "603 г."], "a": 1, "exp": "В 568 г. согдийский посол Маниах прибыл в Византию для союза против Персии."},
+      {"id": 10109, "topicId": 2, "era": 1, "q": "Какую дань обязалась выплачивать Персия (Иран) тюркам после конфликта за эфталитское наследство?", "opts": ["10 тыс. серебряных монет", "40 тыс. золотых монет", "100 тыс. тюков шёлка", "500 лошадей"], "a": 1, "exp": "Персия обязалась платить тюркам 40 тыс. золотых монет."},
+      {"id": 10110, "topicId": 2, "era": 1, "q": "Как назывался высший титул правителя Тюркского каганата?", "opts": ["Ябгу", "Шад", "Каган", "Бек"], "a": 2, "exp": "Каган обладал абсолютной властью, передававшейся по наследству."},
+      {"id": 10111, "topicId": 2, "era": 1, "q": "Кто в иерархии власти Тюркского каганата относился к рядовому составу населения?", "opts": ["Ашина", "Ябгу", "Беги", "Будуны (кара-будун)"], "a": 3, "exp": "Будуны — простой народ, рядовой состав государства."},
+      {"id": 10112, "topicId": 2, "era": 1, "q": "В каком году произошёл официальный раскол Тюркского каганата на Западный и Восточный?", "opts": ["568 г.", "581 г.", "603 г.", "630 г."], "a": 2, "exp": "В 603 г. из-за междоусобиц и давления Китая каганат разделился."},
+      {"id": 10113, "topicId": 2, "era": 1, "q": "Какой союзник помог тюркам разгромить государство эфталитов?", "opts": ["Византия", "Персия (Иран)", "Китай", "Арабский халифат"], "a": 1, "exp": "Тюрки в союзе с Персией разгромили эфталитов."},
+      {"id": 10114, "topicId": 2, "era": 1, "q": "Как назывались древние племена, составлявшие значительную часть тюркского союза?", "opts": ["Теле", "Байырку", "Кыпчаки", "Мангыты"], "a": 0, "exp": "Теле — название значительной части тюркских племён."},
+      {"id": 10115, "topicId": 2, "era": 1, "q": "Какие территории охватывал Тюркский каганат в период расцвета (70-е гг. VI в.)?", "opts": ["Только Семиречье", "От Маньчжурии до Босфора (от Алтая до Каспия)", "От Волги до Дуная", "Только Южный Казахстан"], "a": 1, "exp": "Каганат простирался от Маньчжурии до Босфора."},
+      {"id": 10201, "topicId": 3, "era": 1, "q": "Какой город был зимней ставкой (столицей) Западнотюркского каганата?", "opts": ["Суяб", "Минбулак", "Тараз", "Янгикент"], "a": 0, "exp": "Зимняя ставка находилась в г. Суяб в долине р. Шу."},
+      {"id": 10202, "topicId": 3, "era": 1, "q": "Где располагалась летняя ставка Западнотюркского каганата?", "opts": ["Баласагун", "Минбулак близ Испиджаба", "Кунгут", "Карантия"], "a": 1, "exp": "Летней ставкой был Минбулак близ Испиджаба."},
+      {"id": 10203, "topicId": 3, "era": 1, "q": "Какое ядро земель составляло основу Западнотюркского каганата?", "opts": ["Приуралье", "Земли Семиречья (от Каратау до Джунгарии)", "Восточная Монголия", "Мангыстау"], "a": 1, "exp": "Ядро каганата — Семиречье."},
+      {"id": 10204, "topicId": 3, "era": 1, "q": "Как назывался военно-административный союз племён Западнотюркского каганата?", "opts": ["«Десятистрельный племенной союз» (он ок будун)", "«Семь племён»", "«Три жуза»", "«Восемь племён»"], "a": 0, "exp": "Союз «он ок будун» объединял 5 племён дулу и 5 племён нушеби."},
+      {"id": 10205, "topicId": 3, "era": 1, "q": "Сколько воинов выставляла каждая «стрела» в Западнотюркском каганате?", "opts": ["1 тысячу", "10 тысяч (один тумен)", "100 человек", "50 тысяч"], "a": 1, "exp": "Каждая «стрела» выставляла один тумен — 10-тысячное войско."},
+      {"id": 10206, "topicId": 3, "era": 1, "q": "Кто стал правителем в 576 г. после смерти Истеми?", "opts": ["Тардуш (Дато)", "Тон-ябгу", "Учлик", "Сулу"], "a": 0, "exp": "Сын Истеми — Тардуш (Дато)."},
+      {"id": 10207, "topicId": 3, "era": 1, "q": "При каких каганах в первой половине VII в. произошёл расцвет Западнотюркского каганата?", "opts": ["Бумын и Мукан", "Шегу и Тон-ябгу", "Кутлуг и Бильге", "Тоглук-Тимур"], "a": 1, "exp": "Расцвет наступил при каганах Шегу и Тон-ябгу."},
+      {"id": 10208, "topicId": 3, "era": 1, "q": "Кто такие «тудуны» в системе реформ Тон-ябгу?", "opts": ["Оседлое население", "Наместники, контролировавшие подвластные земли и сбор дани", "Судьи", "Воины-наёмники"], "a": 1, "exp": "Тон-ябгу рассылал тудунов во все подвластные владения."},
+      {"id": 10209, "topicId": 3, "era": 1, "q": "Какой византийский император возложил на голову Тон-ябгу собственную корону?", "opts": ["Юстиниан", "Ираклий", "Константин", "Лев"], "a": 1, "exp": "Император Ираклий отблагодарил Тон-ябгу за союз в походе в Закавказье."},
+      {"id": 10210, "topicId": 3, "era": 1, "q": "Кто исполнял судебные функции в Западнотюркском каганате?", "opts": ["Тарханы и буюруки", "Тат и кара-будуны", "Баскаки", "Батыры"], "a": 0, "exp": "Буюруки и тарханы выполняли судебные функции."},
+      {"id": 10211, "topicId": 3, "era": 1, "q": "Как называлось оседлое население Жетысу, завоёванное тюрками?", "opts": ["Кара-будуны", "Таты", "Ябгу", "Шад"], "a": 1, "exp": "Оседлое население называлось татами."},
+      {"id": 10212, "topicId": 3, "era": 1, "q": "Между какими двумя племенными союзами началась междоусобица после смерти Тон-ябгу?", "opts": ["Найманы и кереиты", "Дулу и нушеби", "Булак и чигиль", "Огузы и кыпчаки"], "a": 1, "exp": "Кризис вызвала борьба между дулу и нушеби."},
+      {"id": 10213, "topicId": 3, "era": 1, "q": "В каком году из состава Западнотюркского каганата выделились волжские булгары, хазары и кимаки?", "opts": ["603 г.", "656 г.", "682 г.", "704 г."], "a": 1, "exp": "В 656 г. произошло обособление этих племён."},
+      {"id": 10214, "topicId": 3, "era": 1, "q": "Какое государство образовалось в Жетысу на руинах Западнотюркского каганата?", "opts": ["Хазарский каганат", "Тюргешский каганат", "Кимакский каганат", "Огузская держава"], "a": 1, "exp": "В 704 г. в Жетысу возник Тюргешский каганат."},
+      {"id": 10215, "topicId": 3, "era": 1, "q": "Какие титулы принадлежали высшей знати из рода самого кагана?", "opts": ["Ябгу, шад, эльтебер", "Беклербек и везир", "Атабек и инал", "Султан и бий"], "a": 0, "exp": "Ябгу, шад, эльтебер — высшие титулы после кагана."},
+      {"id": 10301, "topicId": 4, "era": 1, "q": "Где находилась главная территория и центр (ставка) Второго Восточнотюркского каганата?", "opts": ["В Жетысу (Суяб)", "На территории Монголии (бассейн р. Орхон)", "В низовьях Сырдарьи", "В Прииртышье"], "a": 1, "exp": "Воссозданное государство занимало территорию Монголии."},
+      {"id": 10302, "topicId": 4, "era": 1, "q": "В каком году восточные тюрки воссоздали своё государство в результате войн с Китаем?", "opts": ["603 г.", "656 г.", "682 г.", "704 г."], "a": 2, "exp": "В 682 г. был воссоздан Восточнотюркский каганат."},
+      {"id": 10303, "topicId": 4, "era": 1, "q": "Кто стал правителем Восточнотюркского каганата в 716 году и возродил его могущество?", "opts": ["Бильге-каган", "Сулу-каган", "Учлик-каган", "Тардуш"], "a": 0, "exp": "В 716 г. правителем стал Бильге-каган."},
+      {"id": 10304, "topicId": 4, "era": 1, "q": "Кто вместе с Бильге-каганом укреплял государство и командовал войсками?", "opts": ["Брат Культегин", "Маниах", "Истеми", "Кадыр-хан"], "a": 0, "exp": "Бильге-каган действовал вместе со своим братом, полководцем Культегином."},
+      {"id": 10305, "topicId": 4, "era": 1, "q": "Сколько тюков шёлка прислал император Китая Бильге-кагану за мир на северной границе?", "opts": ["10 тыс.", "40 тыс.", "100 тыс.", "300 тыс."], "a": 2, "exp": "За выгодный мир император Китая прислал 100 тыс. тюков шёлка."},
+      {"id": 10306, "topicId": 4, "era": 1, "q": "В каком году умер полководец Культегин?", "opts": ["716 г.", "731 г.", "744 г.", "751 г."], "a": 1, "exp": "Культегин умер в 731 году."},
+      {"id": 10307, "topicId": 4, "era": 1, "q": "Какие два племени сокрушили Восточнотюркский каганат в 744 году?", "opts": ["Огузы и кыпчаки", "Уйгуры и карлуки", "Найманы и кереиты", "Дулу и нушеби"], "a": 1, "exp": "В 744 г. объединённые силы уйгуров и карлуков сокрушили каганат."},
+      {"id": 10308, "topicId": 4, "era": 1, "q": "Какая династия закончила своё существование с падением Восточнотюркского каганата в 744 г.?", "opts": ["Ашина", "Шайбаниды", "Караханиды", "Чингизиды"], "a": 0, "exp": "В 744 г. династия Ашина прекратила своё существование."},
+      {"id": 10309, "topicId": 4, "era": 1, "q": "Какой советник каганов прославился, а его стела относится к крупнейшим памятникам рунического письма?", "opts": ["Тоньюкук", "Земарх", "Аль-Фараби", "Махмуд Кашгари"], "a": 0, "exp": "Самые известные стелы — Бильге-кагану, Культегину и советнику Тоньюкуку."},
+      {"id": 10310, "topicId": 4, "era": 1, "q": "Какое государство возникло в Центральной Азии сразу после падения Восточнотюркского каганата (744–840 гг.)?", "opts": ["Уйгурский каганат", "Караханидское государство", "Кимакский каганат", "Золотая Орда"], "a": 0, "exp": "В 744–840 гг. существовал Уйгурский каганат."},
+      {"id": 10311, "topicId": 4, "era": 1, "q": "В каком году восточные тюрки были окончательно разгромлены уйгурами и карлуками?", "opts": ["704 г.", "731 г.", "744 г.", "756 г."], "a": 2, "exp": "Падение Восточнотюркского каганата произошло в 744 г."},
+      {"id": 10312, "topicId": 4, "era": 1, "q": "Какой учёный в 1893 г. расшифровал руническую письменность орхонских стел?", "opts": ["В. Томсен", "В. Бартольд", "А. Левшин", "Ш. Уалиханов"], "a": 0, "exp": "Датский учёный В. Томсен в 1893 г. расшифровал первое слово — «Тенгри»."},
+      {"id": 10313, "topicId": 4, "era": 1, "q": "Какое слово В. Томсен расшифровал самым первым в орхонских надписях?", "opts": ["«Тюрк»", "«Тенгри»", "«Каган»", "«Суяб»"], "a": 1, "exp": "Первым расшифрованным словом стало «Тенгри»."},
+      {"id": 10314, "topicId": 4, "era": 1, "q": "В бассейнах каких двух рек найдены крупнейшие памятники тюркского рунического письма?", "opts": ["Сырдарья и Амударья", "Орхон и Енисей", "Иртыш и Урал", "Чу и Талас"], "a": 1, "exp": "Отсюда название — орхоно-енисейское письмо."},
+      {"id": 10315, "topicId": 4, "era": 1, "q": "В каком веке европейские учёные впервые открыли древнетюркскую письменность?", "opts": ["XVI в.", "XVII в.", "XVIII в.", "XX в."], "a": 2, "exp": "В XVIII в. европейцы открыли и ошибочно приняли её за скандинавские руны."},
+      {"id": 10401, "topicId": 5, "era": 1, "q": "Какой город был главной ставкой (столицей) Тюргешского каганата?", "opts": ["Суяб", "Тараз", "Испиджаб", "Баласагун"], "a": 0, "exp": "Главная ставка Тюргешского каганата — г. Суяб."},
+      {"id": 10402, "topicId": 5, "era": 1, "q": "Какой город являлся второй ставкой Тюргешского каганата на реке Или?", "opts": ["Янгикент", "Кунгут", "Отрар", "Сыгнак"], "a": 1, "exp": "Вторая ставка — г. Кунгут на р. Или."},
+      {"id": 10403, "topicId": 5, "era": 1, "q": "Кто был родоначальником династии Тюргешского каганата?", "opts": ["Сулу-каган", "Учлик-каган", "Бумын-каган", "Тардуш"], "a": 1, "exp": "Родоначальник династии — Учлик-каган."},
+      {"id": 10404, "topicId": 5, "era": 1, "q": "На сколько уделов разделил страну Учлик-каган?", "opts": ["На 10 уделов", "На 12 уделов", "На 20 уделов", "На 24 удела"], "a": 2, "exp": "Учлик-каган разделил страну на 20 уделов."},
+      {"id": 10405, "topicId": 5, "era": 1, "q": "В каком году тюргеши образовали собственное государство?", "opts": ["682 г.", "704 г.", "748 г.", "756 г."], "a": 1, "exp": "Тюргешский каганат образовался в 704 году."},
+      {"id": 10406, "topicId": 5, "era": 1, "q": "На какие две группы подразделялись тюргешские племена?", "opts": ["Дулу и нушеби", "Шуйские (сары/жёлтые) и илийские (кара/чёрные)", "Бузуки и учуки", "Ак суйек и кара суйек"], "a": 1, "exp": "Деление на сары (жёлтые) и кара (чёрные) тюргеши."},
+      {"id": 10407, "topicId": 5, "era": 1, "q": "Где находилась ставка Сулу-кагана (715–738 гг.)?", "opts": ["В г. Тараз", "В г. Кунгут", "В г. Отрар", "В г. Имакия"], "a": 0, "exp": "Ставка Сулу-кагана находилась в г. Тараз."},
+      {"id": 10408, "topicId": 5, "era": 1, "q": "Какое прозвище дали арабы Сулу-кагану за смелые и решительные действия?", "opts": ["«Абу Музахим» («Бодливый»)", "«Сары-хан»", "«Гурхан»", "«Салкам»"], "a": 0, "exp": "Арабы прозвали его «Абу Музахим» («Бодливый»)."},
+      {"id": 10409, "topicId": 5, "era": 1, "q": "В каком году Китай (Танская империя) захватил и разрушил столицу тюргешей Суяб?", "opts": ["706 г.", "746 г.", "748 г.", "751 г."], "a": 2, "exp": "В 748 г. китайская армия разрушила Суяб."},
+      {"id": 10410, "topicId": 5, "era": 1, "q": "В каком году и около какого города произошла Атлахская битва?", "opts": ["746 г., близ Суяба", "751 г., близ Тараза", "756 г., близ Отрара", "706 г., близ Бухары"], "a": 1, "exp": "Атлахская битва произошла в 751 г. около г. Тараз."},
+      {"id": 10411, "topicId": 5, "era": 1, "q": "На чьей стороне выступили тюргеши и карлуки в Атлахской битве 751 года?", "opts": ["На стороне Китая", "Союзниками арабов", "На стороне Византии", "На стороне Персии"], "a": 1, "exp": "Тюргеши и карлуки ударили в тыл китайской армии вместе с арабами."},
+      {"id": 10412, "topicId": 5, "era": 1, "q": "В каком году Тюргешский каганат пал под натиском карлуков?", "opts": ["744 г.", "748 г.", "751 г.", "756 г."], "a": 3, "exp": "В 756 г. Тюргешский каганат пал."},
+      {"id": 10413, "topicId": 5, "era": 1, "q": "Какова, по мнению академика В. В. Бартольда, главная причина переселения согдийцев в Жетысу?", "opts": ["Торговля", "Война", "Религия", "Голод"], "a": 0, "exp": "В. В. Бартольд считал главной причиной торговлю."},
+      {"id": 10414, "topicId": 5, "era": 1, "q": "Что писал Махмуд Кашгари о согдийцах в Жетысу?", "opts": ["«Среди согдийцев нет таких, кто бы не говорил по-тюркски»", "«Они не знали торговли»", "«Они жили только в горах»", "«Они не строили городов»"], "a": 0, "exp": "Цитата Махмуда Кашгари о тюркизации согдийцев."},
+      {"id": 10415, "topicId": 5, "era": 1, "q": "В каком городе с начала VIII в. выпускались монеты тюргешских каганов?", "opts": ["Суяб", "Имакия", "Янгикент", "Сарайчик"], "a": 0, "exp": "В Суябе чеканились монеты тюргешских каганов."},
+      {"id": 10501, "topicId": 7, "era": 1, "q": "Какой город был столицей Карлукского каганата?", "opts": ["Суяб", "Янгикент", "Имакия", "Сыгнак"], "a": 0, "exp": "Столица Карлукского каганата — г. Суяб."},
+      {"id": 10502, "topicId": 7, "era": 1, "q": "Каковы хронологические рамки существования Карлукского каганата?", "opts": ["704–756 гг.", "756–940 гг.", "840–940 гг.", "942–1212 гг."], "a": 1, "exp": "Карлукский каганат существовал почти 200 лет — в 756–940 гг."},
+      {"id": 10503, "topicId": 7, "era": 1, "q": "Какой титул носил правитель карлуков до 840 года?", "opts": ["Джабгу", "Гурхан", "Эмир", "Султан"], "a": 0, "exp": "До 840 г. во главе государства стоял джабгу."},
+      {"id": 10504, "topicId": 7, "era": 1, "q": "В каком году карлуки поддержали енисейских кыргызов в разгроме Уйгурского каганата, после чего их джабгу принял титул кагана?", "opts": ["746 г.", "756 г.", "840 г.", "940 г."], "a": 2, "exp": "В 840 г. карлукский джабгу принял высший титул каган."},
+      {"id": 10505, "topicId": 7, "era": 1, "q": "Какое племя считалось ведущим среди карлуков?", "opts": ["Булак", "Чигиль", "Кыпчак", "Дулат"], "a": 0, "exp": "Ведущим племенем считалось племя булак."},
+      {"id": 10506, "topicId": 7, "era": 1, "q": "Как называлась самая бесправная группа населения (рабы) у карлуков?", "opts": ["Яланкуги", "Таты", "Будуны", "Джатаки"], "a": 0, "exp": "Рабы у карлуков назывались яланкугами."},
+      {"id": 10507, "topicId": 7, "era": 1, "q": "Сколько городов и поселений насчитывалось в стране карлуков согласно сочинению «Худуд аль-алам»?", "opts": ["12", "16", "25", "40"], "a": 2, "exp": "В «Худуд аль-алам» упомянуто 25 городов и поселений карлуков."},
+      {"id": 10508, "topicId": 7, "era": 1, "q": "В каком году карлуки бежали на Запад, в Жетысу, после борьбы с Уйгурским каганатом?", "opts": ["744 г.", "746 г.", "751 г.", "756 г."], "a": 1, "exp": "В 746 г. карлуки с Алтая и Тарбагатая переселились в Жетысу."},
+      {"id": 10509, "topicId": 7, "era": 1, "q": "Какая династия в конце IX в. захватила Тараз и прилегающий Испиджаб в войне с карлуками?", "opts": ["Саманиды", "Тимуриды", "Шайбаниды", "Сельджуки"], "a": 0, "exp": "Династия Саманидов объявила «священную войну» против тюрков."},
+      {"id": 10510, "topicId": 7, "era": 1, "q": "Какой город захватили тюрки из Кашгара в 940 году, положив конец Карлукскому каганату?", "opts": ["Баласагун", "Отрар", "Сыгнак", "Тараз"], "a": 0, "exp": "В 940 г. тюрки из Кашгара захватили г. Баласагун."},
+      {"id": 10511, "topicId": 7, "era": 1, "q": "Какая новая династия пришла к власти в Семиречье после падения Карлукского каганата в 940 г.?", "opts": ["Караханиды", "Каракитаи", "Кыпчаки", "Огузы"], "a": 0, "exp": "Власть перешла к государству Караханидов."},
+      {"id": 10512, "topicId": 7, "era": 1, "q": "В каком году карлуки совместно с уйгурами сокрушили Восточнотюркский каганат?", "opts": ["704 г.", "744 г.", "746 г.", "756 г."], "a": 1, "exp": "В 744 г. карлуки и уйгуры сокрушили Восточнотюркский каганат."},
+      {"id": 10513, "topicId": 7, "era": 1, "q": "Какой арабский автор описывал карлуков как «почти оседлых»?", "opts": ["Аль-Идриси", "Рашид ад-Дин", "Аль-Фараби", "Махмуд Кашгари"], "a": 0, "exp": "Аль-Идриси писал о карлуках и их хозяйстве."},
+      {"id": 10514, "topicId": 7, "era": 1, "q": "Какое раннесредневековое сооружение в Жамбылской области относят к архитектуре карлукской эпохи?", "opts": ["Акыртас", "Мавзолей Арыстан-Баб", "Мавзолей Алаша-хана", "Мавзолей Кок-Кесене"], "a": 0, "exp": "Сооружение Акыртас состоит из прямоугольных каменных блоков."},
+      {"id": 10515, "topicId": 7, "era": 1, "q": "Где находились карлуки в конце VII века?", "opts": ["Между Алтаем и оз. Балхаш", "На Волге", "В Крыму", "В Мангыстау"], "a": 0, "exp": "Они жили между Алтаем и оз. Балхаш под влиянием Восточнотюркского каганата."},
+      {"id": 10601, "topicId": 8, "era": 1, "q": "Какой город был столицей Огузского государства на Сырдарье?", "opts": ["Янгикент", "Суяб", "Сыгнак", "Баласагун"], "a": 0, "exp": "Столица огузов на Сырдарье — г. Янгикент."},
+      {"id": 10602, "topicId": 8, "era": 1, "q": "Какой город был столицей огузов в Семиречье до их перекочёвки на Сырдарью?", "opts": ["Старая Гузия", "Чигучен", "Тараз", "Алмалык"], "a": 0, "exp": "До перекочёвки на Сырдарью столицей была Старая Гузия."},
+      {"id": 10603, "topicId": 8, "era": 1, "q": "Какой титул носил верховный правитель огузов?", "opts": ["Джабгу", "Каган", "Хан", "Гурхан"], "a": 0, "exp": "Верховный правитель огузов — джабгу."},
+      {"id": 10604, "topicId": 8, "era": 1, "q": "Кто являлся наследником огузского джабгу?", "opts": ["Инал", "Атабек", "Сюбаши", "Коль еркин"], "a": 0, "exp": "Наследником джабгу был инал."},
+      {"id": 10605, "topicId": 8, "era": 1, "q": "Как назывался наставник-воспитатель инала в Огузском государстве?", "opts": ["Атабек", "Сюбаши", "Тудун", "Буюрук"], "a": 0, "exp": "Атабек воспитывал инала."},
+      {"id": 10606, "topicId": 8, "era": 1, "q": "Какой титул носил военачальник у огузов?", "opts": ["Сюбаши", "Инал", "Тархан", "Бек"], "a": 0, "exp": "Сюбаши — командующий войсками."},
+      {"id": 10607, "topicId": 8, "era": 1, "q": "Кто назывался «коль еркинами» в Огузском государстве?", "opts": ["Официальные советники джабгу", "Рядовые воины", "Рабы", "Купцы"], "a": 0, "exp": "Коль еркины — официальные советники."},
+      {"id": 10608, "topicId": 8, "era": 1, "q": "Сколько племён первоначально объединяли огузы по словам Махмуда Кашгари?", "opts": ["7", "12", "24", "32"], "a": 2, "exp": "Махмуд Кашгари писал о 24 огузских племенах."},
+      {"id": 10609, "topicId": 8, "era": 1, "q": "На какие две привилегированные группы делились огузы?", "opts": ["Бузуки и учуки", "Дулу и нушеби", "Сары и кара", "Ель-борили и баяты"], "a": 0, "exp": "Бузуки пользовались большими привилегиями, чем учуки."},
+      {"id": 10610, "topicId": 8, "era": 1, "q": "В каком году огузы в союзе с Киевской Русью разгромили Хазарский каганат?", "opts": ["940 г.", "965 г.", "985 г.", "1041 г."], "a": 1, "exp": "В 965 г. был разгромлен Хазарский каганат."},
+      {"id": 10611, "topicId": 8, "era": 1, "q": "В каком году огузский джабгу в союзе с киевским князем Владимиром нанёс поражение Волжской Булгарии?", "opts": ["965 г.", "985 г.", "999 г.", "1041 г."], "a": 1, "exp": "В 985 г. огузы и князь Владимир разгромили Волжскую Булгарию."},
+      {"id": 10612, "topicId": 8, "era": 1, "q": "Как называлась территория от Сырдарьи до Кавказа в X веке?", "opts": ["«Дешт-и Кыпчак»", "«Огузская степь»", "«Семиречье»", "«Мавераннахр»"], "a": 1, "exp": "В X в. эти земли назывались «Огузской степью»."},
+      {"id": 10613, "topicId": 8, "era": 1, "q": "Какой джабгу пришёл к власти в 1041 г., укрепил государство и захватил Хорезм?", "opts": ["Шахмалик", "Сатук Богра-хан", "Учлик", "Сулу"], "a": 0, "exp": "В 1041 г. к власти пришёл джабгу Шахмалик."},
+      {"id": 10614, "topicId": 8, "era": 1, "q": "Под ударами каких племён окончательно пало Огузское государство в середине XI в.?", "opts": ["Кыпчаков", "Карлуков", "Найманов", "Монголов"], "a": 0, "exp": "Огузское государство пало под ударами кыпчаков."},
+      {"id": 10615, "topicId": 8, "era": 1, "q": "Что являлось основой имущественного неравенства у огузов?", "opts": ["Частная собственность на скот", "Частная собственность на землю", "Добыча золота", "Наличие кораблей"], "a": 0, "exp": "Главной основой неравенства был скот."},
+      {"id": 10701, "topicId": 9, "era": 1, "q": "Какой город был первой столицей Кимакского каганата?", "opts": ["Имакия", "Карантия", "Янгикент", "Суяб"], "a": 0, "exp": "Первая столица кимаков — г. Имакия."},
+      {"id": 10702, "topicId": 9, "era": 1, "q": "Какой город был второй столицей (летней резиденцией) кимаков на берегу озера Алаколь?", "opts": ["Карантия", "Минбулак", "Баласагун", "Сыгнак"], "a": 0, "exp": "Вторая столица — г. Карантия на оз. Алаколь."},
+      {"id": 10703, "topicId": 9, "era": 1, "q": "Какой титул носил глава кимакских племён до принятия титула кагана?", "opts": ["Шад-тутук", "Джабгу", "Инал", "Гурхан"], "a": 0, "exp": "До 840 г. титул главы — шад-тутук (вождь-наместник)."},
+      {"id": 10704, "topicId": 9, "era": 1, "q": "Сколько племенных групп входило в состав Кимакского каганата?", "opts": ["5", "7", "11", "16"], "a": 1, "exp": "В состав входили семь племенных групп."},
+      {"id": 10705, "topicId": 9, "era": 1, "q": "Какое племя было наиболее многочисленным в составе Кимакского каганата?", "opts": ["Кыпчаки", "Найманы", "Огузы", "Дулаты"], "a": 0, "exp": "Наиболее многочисленными были кыпчаки."},
+      {"id": 10706, "topicId": 9, "era": 1, "q": "Сколько кимакских городов насчитывал арабский учёный аль-Идриси?", "opts": ["7", "12", "16", "25"], "a": 2, "exp": "Аль-Идриси называет 16 кимакских городов."},
+      {"id": 10707, "topicId": 9, "era": 1, "q": "Какими письменными принадлежностями писали кимаки, пользуясь древнетюркским алфавитом?", "opts": ["Тростниковыми перьями", "Гусиными перьями", "Каменными долотами", "Металлическими иглами"], "a": 0, "exp": "Кимаки писали тростниковыми перьями."},
+      {"id": 10708, "topicId": 9, "era": 1, "q": "Где первоначально в начале VII в. сформировались племена кимаков?", "opts": ["В Западной Монголии", "В Приуралье", "В Семиречье", "На Кавказе"], "a": 0, "exp": "Кимаки сформировались в Западной Монголии."},
+      {"id": 10709, "topicId": 9, "era": 1, "q": "В каком году произошло обособление племени кимаков при распаде Западнотюркского каганата?", "opts": ["603 г.", "656 г.", "756 г.", "840 г."], "a": 1, "exp": "Обособление произошло в 656 году."},
+      {"id": 10710, "topicId": 9, "era": 1, "q": "После какого события в конце IX в. завершилось образование Кимакского каганата?", "opts": ["После падения Уйгурского каганата", "После Атлахской битвы", "После падения Хазарии", "После монгольского нашествия"], "a": 0, "exp": "Часть племён павшего Уйгурского каганата присоединилась к кимакам."},
+      {"id": 10711, "topicId": 9, "era": 1, "q": "После какого года глава кимакских племён принял титул кагана?", "opts": ["756 г.", "840 г.", "940 г.", "999 г."], "a": 1, "exp": "После 840 г. глава кимаков принял титул кагана."},
+      {"id": 10712, "topicId": 9, "era": 1, "q": "В каком районе располагалось большинство кимакских городов?", "opts": ["В бассейне Иртыша и Алаколя", "В низовьях Волги", "В Крыму", "В долине р. Талас"], "a": 0, "exp": "Большинство городов находилось у Иртыша и Алаколя."},
+      {"id": 10713, "topicId": 9, "era": 1, "q": "К какому племени перешла территория Кимакского каганата в начале XI века?", "opts": ["К кыпчакам", "К огузам", "К караханидам", "К каракитаям"], "a": 0, "exp": "В начале XI в. территория перешла к кыпчакам."},
+      {"id": 10714, "topicId": 9, "era": 1, "q": "Какие религиозные культы были широко распространены среди кимаков?", "opts": ["Культ Тенгри и культ предков", "Только христианство", "Только иудаизм", "Зороастризм"], "a": 0, "exp": "Среди кимаков был распространён культ Тенгри и предков."},
+      {"id": 10715, "topicId": 9, "era": 1, "q": "Каковы главные причины падения Кимакского каганата?", "opts": ["Стремление правителей уделов к самостоятельности и борьба кыпчакских вождей", "Война с Китаем", "Нашествие арабов", "Упадок торговли"], "a": 0, "exp": "Сепаратизм удельных правителей и возвышение кыпчаков."},
+      {"id": 10801, "topicId": 10, "era": 1, "q": "Какой город был первой столицей государства Караханидов?", "opts": ["Баласагун", "Янгикент", "Имакия", "Суяб"], "a": 0, "exp": "Столица Караханидов — г. Баласагун."},
+      {"id": 10802, "topicId": 10, "era": 1, "q": "Какие города были столицами Восточного и Западного ханств Караханидов?", "opts": ["Восточное — Орда (Баласагун), позже Кашгар; Западное — Узгенд, позже Самарканд", "Суяб и Тараз", "Янгикент и Сыгнак", "Отрар и Туркестан"], "a": 0, "exp": "Оба крыла имели свои столицы."},
+      {"id": 10803, "topicId": 10, "era": 1, "q": "Кто является основателем государства Караханидов (942–955 гг.)?", "opts": ["Сатук Богра-хан", "Муса-хан", "Елюй Даши", "Кучлук-хан"], "a": 0, "exp": "Основатель — Сатук Богра-хан."},
+      {"id": 10804, "topicId": 10, "era": 1, "q": "В каком году сын Сатук Богра-хана Муса-хан объявил ислам государственной религией?", "opts": ["942 г.", "960 г.", "999 г.", "1141 г."], "a": 1, "exp": "В 960 г. ислам стал государственной религией Караханидов."},
+      {"id": 10805, "topicId": 10, "era": 1, "q": "В каком году Караханиды захватили Бухару и полностью подчинили Мавераннахр, разгромив Саманидов?", "opts": ["942 г.", "960 г.", "999 г.", "1141 г."], "a": 2, "exp": "В 999 г. пала столица Саманидов Бухара."},
+      {"id": 10806, "topicId": 10, "era": 1, "q": "Какой титул носил верховный правитель Караханидов?", "opts": ["Хакан (каган)", "Гурхан", "Эмир", "Шах"], "a": 0, "exp": "Верховный правитель — хакан (каган)."},
+      {"id": 10807, "topicId": 10, "era": 1, "q": "Как назывался советник хана у Караханидов?", "opts": ["Визирь", "Атабек", "Инал", "Тудун"], "a": 0, "exp": "Советником хана был визирь."},
+      {"id": 10808, "topicId": 10, "era": 1, "q": "Как назывался земельный надел, выдававшийся у Караханидов за службу?", "opts": ["Икта", "Вакф", "Мыльк", "Инджу"], "a": 0, "exp": "Икта — земельный надел за службу; владелец — иктадар."},
+      {"id": 10809, "topicId": 10, "era": 1, "q": "Как называлась земля религиозных учреждений, освобождённая от налогов?", "opts": ["Вакуф (вакф)", "Икта", "Мыльк", "Коммендация"], "a": 0, "exp": "Вакуф (вакф) — земли мусульманского духовенства."},
+      {"id": 10810, "topicId": 10, "era": 1, "q": "Что такое коммендация в государстве Караханидов?", "opts": ["Передача земли мелкими собственниками под покровительство богатых феодалов", "Военный налог", "Свободная торговля", "Городской совет"], "a": 0, "exp": "Мелкие собственники отдавали землю под покровительство и платили налог."},
+      {"id": 10811, "topicId": 10, "era": 1, "q": "В каком сражении 1141 г. каракитаи разгромили сельджуков и караханидов?", "opts": ["В Катванской степи близ Самарканда", "В Атлахской битве", "На р. Калке", "У г. Отрар"], "a": 0, "exp": "Катванская битва 1141 г. сделала караханидов вассалами каракитаев."},
+      {"id": 10812, "topicId": 10, "era": 1, "q": "Какой правитель в 1212 г. окончательно покорил западную часть государства Караханидов?", "opts": ["Хорезмшах Мухаммед", "Кучлук-хан", "Чингисхан", "Эмир Тимур"], "a": 0, "exp": "В 1212 г. западная часть перешла к Хорезму."},
+      {"id": 10813, "topicId": 10, "era": 1, "q": "Кто захватил восточную часть Караханидов в начале XIII века?", "opts": ["Найманский хан Кучлук", "Хан Бату", "Джабгу Шахмалик", "Сатук Богра"], "a": 0, "exp": "Найман Кучлук покорил восточную часть государства."},
+      {"id": 10814, "topicId": 10, "era": 1, "q": "Какие мавзолеи близ Тараза являются выдающимися памятниками эпохи Караханидов?", "opts": ["Айша-Биби, Бабаджи-Хатун и Карахан", "Ходжа Ахмед Ясауи и Арыстан-Баб", "Алаша-хан и Джучи-хан", "Кок-Кесене"], "a": 0, "exp": "Мавзолеи XI–XII вв. в Таразе."},
+      {"id": 10815, "topicId": 10, "era": 1, "q": "Какое племя сыграло особую роль в создании государства Караханидов?", "opts": ["Карлуки", "Огузы", "Кыпчаки", "Мангыты"], "a": 0, "exp": "Основу составили чигиль, ягма и особенно карлуки."},
+      {"id": 10901, "topicId": 11, "era": 1, "q": "Какой город был столицей государства Каракитаев (1125–1212 гг.)?", "opts": ["Гус-ордо (близ Баласагуна)", "Янгикент", "Балакты", "Битюб"], "a": 0, "exp": "Столица каракитаев — Гус-ордо близ Баласагуна."},
+      {"id": 10902, "topicId": 11, "era": 1, "q": "Какой город был столицей кереитов на правом берегу р. Орхон?", "opts": ["Битюб (Битобе)", "Балакты", "Гус-ордо", "Алмалык"], "a": 0, "exp": "Столица кереитов — Битобе на р. Орхон."},
+      {"id": 10903, "topicId": 11, "era": 1, "q": "Какой город был столицей найманов на берегу р. Орхон?", "opts": ["Балакты", "Битобе", "Янгикент", "Суяб"], "a": 0, "exp": "Столица найманов — г. Балакты."},
+      {"id": 10904, "topicId": 11, "era": 1, "q": "Какой титул носил правитель каракитаев?", "opts": ["Гурхан", "Каган", "Джабгу", "Хан"], "a": 0, "exp": "Титул правителя каракитаев — гурхан."},
+      {"id": 10905, "topicId": 11, "era": 1, "q": "Кто основал государство Каракитаев в 1125 году?", "opts": ["Елюй Даши", "Кучлук-хан", "Жамуха", "Тогрул-хан"], "a": 0, "exp": "Елюй Даши вывел киданей в Жетысу и основал государство."},
+      {"id": 10906, "topicId": 11, "era": 1, "q": "Какой ежегодный земельный налог платили каракитаям правители крупных городов?", "opts": ["Харадж", "Зекет", "Согым", "Калан"], "a": 0, "exp": "Харадж — ежегодный земельный налог."},
+      {"id": 10907, "topicId": 11, "era": 1, "q": "Сколько платил каждый дом каракитаям по системе подворного обложения?", "opts": ["По 1 динару", "По 10 динаров", "1% скота", "По 1 барану"], "a": 0, "exp": "С каждого дома брали по 1 динару."},
+      {"id": 10908, "topicId": 11, "era": 1, "q": "Какую форму христианства приняли найманы и кереиты в начале XI века?", "opts": ["Несторианство", "Католицизм", "Православие", "Лютеранство"], "a": 0, "exp": "Для укрепления власти они приняли несторианство."},
+      {"id": 10909, "topicId": 11, "era": 1, "q": "Что означает слово «найман»?", "opts": ["«Восемь» (восемь племён)", "«Крепкий»", "«Вольный»", "«Чёрный»"], "a": 0, "exp": "Найман означает «восемь»."},
+      {"id": 10910, "topicId": 11, "era": 1, "q": "При каком хане во второй половине XII в. государство кереитов достигло расцвета?", "opts": ["Тогрул-хан (Ван-хан)", "Таян-хан", "Кучлук", "Жамуха"], "a": 0, "exp": "Расцвет кереитов был при Тогрул-хане."},
+      {"id": 10911, "topicId": 11, "era": 1, "q": "Кто из жалаиров создал собственное государство и объявил себя гурханом, но был разбит Чингисханом?", "opts": ["Жамуха", "Мукылай", "Кадыргали Жалаири", "Бумын"], "a": 0, "exp": "Жамуха был соперником Темучина."},
+      {"id": 10912, "topicId": 11, "era": 1, "q": "Кто из жалаиров стал одним из главных полководцев армии Чингисхана?", "opts": ["Мукылай", "Кучлук", "Беклербек", "Едыге"], "a": 0, "exp": "Мукылай — видный полководец Чингисхана."},
+      {"id": 10913, "topicId": 11, "era": 1, "q": "В каком году каракитаи на востоке были разгромлены найманами во главе с Кучлуком?", "opts": ["1141 г.", "1201 г.", "1208 г.", "1212 г."], "a": 2, "exp": "В 1208 г. найманы нанесли поражение каракитаям."},
+      {"id": 10914, "topicId": 11, "era": 1, "q": "После смерти гурхана Елюй Даши в 1143 г. кто вступил на престол каракитаев?", "opts": ["Его жена Табуян", "Его брат", "Его сын", "Найманский хан"], "a": 0, "exp": "У каракитаев престол могли наследовать и женщины."},
+      {"id": 10915, "topicId": 11, "era": 1, "q": "Какое событие 1201 года было направлено против усиления Темучина (Чингисхана)?", "opts": ["Курултай найманов с меркитами, кереитами и кыргызами", "Катванская битва", "Отрарская катастрофа", "Атлахская битва"], "a": 0, "exp": "В 1201 г. состоялся антимонгольский курултай."},
+      {"id": 11001, "topicId": 15, "era": 1, "q": "Какой город был ставкой (столицей) Восточно-кыпчакского объединения (левое крыло)?", "opts": ["Сыгнак", "Сарайчик", "Суяб", "Имакия"], "a": 0, "exp": "Ставка левого крыла кыпчаков — г. Сыгнак."},
+      {"id": 11002, "topicId": 15, "era": 1, "q": "Какой город был ставкой Западно-кыпчакского объединения (правое крыло)?", "opts": ["Сарай (Сарайчик на р. Урал)", "Янгикент", "Тараз", "Отрар"], "a": 0, "exp": "Ставка правого крыла — г. Сарай."},
+      {"id": 11003, "topicId": 15, "era": 1, "q": "Как называли кыпчаков в русских источниках?", "opts": ["Половцы", "Команы", "Печенеги", "Татары"], "a": 0, "exp": "В русских летописях кыпчаки назывались половцами."},
+      {"id": 11004, "topicId": 15, "era": 1, "q": "Как называли кыпчаков в европейских источниках?", "opts": ["Команы (куманы)", "Половцы", "Канглы", "Хунну"], "a": 0, "exp": "В Европе их называли команами."},
+      {"id": 11005, "topicId": 15, "era": 1, "q": "Как назывались земли кыпчаков в арабских источниках?", "opts": ["Дешт-и Кыпчак («Кыпчакская степь»)", "Мавераннахр", "Огузская степь", "Жетысу"], "a": 0, "exp": "От Алтая и Иртыша до Волги и Южного Урала."},
+      {"id": 11006, "topicId": 15, "era": 1, "q": "Из какого рода избирался хан кыпчаков?", "opts": ["Ель-борили", "Ашина", "Токсоба", "Дулат"], "a": 0, "exp": "Хан избирался из рода ель-борили, власть была наследственной."},
+      {"id": 11007, "topicId": 15, "era": 1, "q": "Сколько племён входило в Восточно-кыпчакское объединение?", "opts": ["7", "11", "16", "24"], "a": 2, "exp": "В восточное крыло входило 16 племён (крупнейшее — бори)."},
+      {"id": 11008, "topicId": 15, "era": 1, "q": "Сколько племён входило в Западно-кыпчакское объединение?", "opts": ["7", "11", "16", "20"], "a": 1, "exp": "В западное крыло входило 11 племён."},
+      {"id": 11009, "topicId": 15, "era": 1, "q": "Как назывались обедневшие кочевники-кыпчаки, перешедшие к земледелию?", "opts": ["Жатаки", "Байгуши", "Таты", "Яланкуги"], "a": 0, "exp": "Земледельцев называли жатаками."},
+      {"id": 11010, "topicId": 15, "era": 1, "q": "Как называлась ханская ставка у кыпчаков?", "opts": ["Орда", "Диван", "Курултай", "Улус"], "a": 0, "exp": "Ханская ставка называлась ордой."},
+      {"id": 11011, "topicId": 15, "era": 1, "q": "Какой язык лёг в основу современного казахского языка?", "opts": ["Кыпчакский", "Согдийский", "Монгольский", "Арабский"], "a": 0, "exp": "Кыпчакский язык составляет основу современного казахского языка."},
+      {"id": 11012, "topicId": 15, "era": 1, "q": "Как назывался сборщик налогов у кыпчаков?", "opts": ["Баскак", "Тархан", "Бек", "Атабек"], "a": 0, "exp": "Сборщиками налогов были баскаки."},
+      {"id": 11013, "topicId": 15, "era": 1, "q": "Какой памятник кыпчакского языка начала XIV в. хранится в Венеции (библиотеке Петрарки)?", "opts": ["«Кодекс Куманикус» («Книга куманов»)", "«Диван лугат ат-тюрк»", "«Кутадгу билиг»", "«Тарих-и Рашиди»"], "a": 0, "exp": "«Кодекс Куманикус» — ярчайший памятник кыпчакского языка."},
+      {"id": 11014, "topicId": 15, "era": 1, "q": "Какое государство Средней Азии распространяло ислам среди кыпчаков и вело с ними борьбу?", "opts": ["Хорезм", "Китай", "Византия", "Русь"], "a": 0, "exp": "Хорезм в XI–XII вв. боролся с кыпчаками и распространял ислам."},
+      {"id": 11015, "topicId": 15, "era": 1, "q": "В состав какого улуса вошла территория Кыпчакского ханства после монгольского завоевания?", "opts": ["Улус Джучи", "Улус Угедея", "Улус Тулуя", "Улус Чагатая"], "a": 0, "exp": "Земли кыпчаков вошли в Улус Джучи."},
+      {"id": 11101, "topicId": 19, "era": 2, "q": "Какой город стал столицей Монгольской империи?", "opts": ["Каракорум", "Алмалык", "Сарай-Бату", "Самарканд"], "a": 0, "exp": "Столицей империи Чингисхана стал г. Каракорум в Монголии."},
+      {"id": 11102, "topicId": 19, "era": 2, "q": "Какое настоящее имя носил Чингисхан (1155–1227 гг.)?", "opts": ["Темучин", "Джучи", "Бату", "Тогрул"], "a": 0, "exp": "Настоящее имя Чингисхана — Темучин."},
+      {"id": 11103, "topicId": 19, "era": 2, "q": "В каком году и где Темучин был провозглашён великим ханом (Чингисханом)?", "opts": ["Весной 1206 г. на курултае в междуречье Онона и Керулена", "1218 г. в Отраре", "1227 г. в Каракоруме", "1155 г. в Кендитау"], "a": 0, "exp": "В 1206 г. на курултае монгольской знати."},
+      {"id": 11104, "topicId": 19, "era": 2, "q": "Как назывался свод гражданских и военных законов Чингисхана?", "opts": ["«Великая Яса» (Джасак)", "«Жеты-Жаргы»", "«Касым ханның қасқа жолы»", "«Есім ханның ескі жолы»"], "a": 0, "exp": "Основной закон — «Яса»."},
+      {"id": 11105, "topicId": 19, "era": 2, "q": "На сколько административных туменов Чингисхан разделил империю?", "opts": ["10", "50", "95", "120"], "a": 2, "exp": "Империя делилась на 95 туменов (по 10 тыс. воинов)."},
+      {"id": 11106, "topicId": 19, "era": 2, "q": "Как назывались три военно-административных крыла Монгольской империи?", "opts": ["Барунгар (правое), Жонгар (левое), Кул (центральное)", "Старший, Средний, Младший", "Дулу, Нушеби, Карлуки", "Бузуки, Учуки"], "a": 0, "exp": "Барунгар, Жонгар и Кул."},
+      {"id": 11107, "topicId": 19, "era": 2, "q": "Что такое система «ямов» в Монгольской империи?", "opts": ["Почтовые станции для быстрой смены коней курьерами", "Налоги с купцов", "Военные отряды", "Судебные органы"], "a": 0, "exp": "Система ямов обеспечивала быструю связь."},
+      {"id": 11108, "topicId": 19, "era": 2, "q": "Кто был правителем Отрара во время «Отрарской катастрофы» 1218 года?", "opts": ["Каир-хан", "Кучлук-хан", "Мухаммед", "Ильяс-Ходжа"], "a": 0, "exp": "Кыпчак Каир-хан заподозрил купцов в шпионаже."},
+      {"id": 11109, "topicId": 19, "era": 2, "q": "Сколько месяцев держалась оборона Отрара в 1219 году?", "opts": ["1 месяц", "3 месяца", "6 месяцев", "12 месяцев"], "a": 2, "exp": "Отрар осаждали Чагатай и Угедей 6 месяцев."},
+      {"id": 11110, "topicId": 19, "era": 2, "q": "Почему жители Баласагуна сами открыли ворота монголам?", "opts": ["Из-за указа о запрете грабежа и свободе веры", "Из-за голода", "Из-за землетрясения", "По приказу Хорезма"], "a": 0, "exp": "За сдачу без боя город назвали Гобалык («Кроткий город»)."},
+      {"id": 11111, "topicId": 19, "era": 2, "q": "В какие годы произошло полное завоевание территории Казахстана монголами?", "opts": ["1206–1211 гг.", "1219–1224 гг.", "1236–1242 гг.", "1256–1266 гг."], "a": 1, "exp": "Завоевание длилось с 1219 по 1224 год."},
+      {"id": 11112, "topicId": 19, "era": 2, "q": "Какой город был центром (ставкой) улуса Чагатая?", "opts": ["Алмалык (близ р. Или)", "Каракорум", "Сарай-Бату", "Сыгнак"], "a": 0, "exp": "Центром улуса Чагатая был г. Алмалык."},
+      {"id": 11113, "topicId": 19, "era": 2, "q": "Какому сыну Чингисхана достались земли от Иртыша до Восточной Европы (Дешт-и Кыпчак)?", "opts": ["Джучи", "Чагатай", "Угедей", "Тулуй"], "a": 0, "exp": "Улус Джучи охватывал земли к западу от Иртыша."},
+      {"id": 11114, "topicId": 19, "era": 2, "q": "Какое последствие имело монгольское завоевание для городов Казахстана?", "opts": ["Сокращение числа городов с 220 до 20", "Рост городов вдвое", "Увеличение торговли", "Полная независимость"], "a": 0, "exp": "В XIII–XIV вв. число городов резко упало с 220 до 20."},
+      {"id": 11115, "topicId": 19, "era": 2, "q": "В каком году и на какой реке монголы впервые разгромили объединённое войско кыпчаков и русских?", "opts": ["1218 г., на Сырдарье", "1223 г., на р. Калке", "1241 г., на Дунае", "1380 г., на Дону"], "a": 1, "exp": "Битва на реке Калке произошла в 1223 году."},
+      {"id": 11201, "topicId": 21, "era": 2, "q": "Какой город был первой столицей Золотой Орды?", "opts": ["Сарай-Бату", "Сарай-Берке", "Сыгнак", "Каракорум"], "a": 0, "exp": "Первая столица при Бату-хане — Сарай-Бату близ Астрахани."},
+      {"id": 11202, "topicId": 21, "era": 2, "q": "Какой хан перенёс столицу Золотой Орды в город Сарай-Берке?", "opts": ["Бату", "Берке", "Узбек", "Тохтамыш"], "a": 1, "exp": "Берке-хан (1256–1266) перенёс столицу в Сарай-Берке."},
+      {"id": 11203, "topicId": 21, "era": 2, "q": "Кто является основателем Золотой Орды (1227–1255 гг.)?", "opts": ["Хан Бату (Батый)", "Хан Берке", "Хан Узбек", "Хан Джучи"], "a": 0, "exp": "Сын Джучи — Бату-хан основал Золотую Орду."},
+      {"id": 11204, "topicId": 21, "era": 2, "q": "Какой хан Золотой Орды первым принял ислам и наладил связь с Египтом (султаном Бейбарсом)?", "opts": ["Берке-хан", "Бату-хан", "Менгу-Тимур", "Жаныбек-хан"], "a": 0, "exp": "Берке-хан первым принял ислам."},
+      {"id": 11205, "topicId": 21, "era": 2, "q": "При каком хане Золотая Орда обрела полную политическую независимость от Каракорума и начала чеканить свою монету?", "opts": ["Менгу-Тимур (1266–1280 гг.)", "Берке", "Бату", "Мамай"], "a": 0, "exp": "При Менгу-Тимуре Орда стала независимой."},
+      {"id": 11206, "topicId": 21, "era": 2, "q": "В каком году Узбек-хан объявил ислам государственной религией Золотой Орды?", "opts": ["1256 г.", "1266 г.", "1312 г.", "1382 г."], "a": 2, "exp": "В 1312 г. Узбек-хан провозгласил ислам госрелигией."},
+      {"id": 11207, "topicId": 21, "era": 2, "q": "Кто был вторым лицом в Золотой Орде, главнокомандующим войсками и главой внешней политики?", "opts": ["Беклербек", "Везир", "Баскак", "Хан"], "a": 0, "exp": "Беклербек командовал армией."},
+      {"id": 11208, "topicId": 21, "era": 2, "q": "Какую часть дохода собирал баскак в покорённых землях Золотой Орды?", "opts": ["1/10 часть", "1/5 часть", "1/2 часть", "1/100 часть"], "a": 0, "exp": "Баскак собирал 1/10 часть дохода."},
+      {"id": 11209, "topicId": 21, "era": 2, "q": "Какой город был столицей левого крыла Золотой Орды (Восточного Дешт-и Кыпчака)?", "opts": ["Сыгнак", "Сарай-Бату", "Сарай-Берке", "Алмалык"], "a": 0, "exp": "Левое крыло возглавляли потомки Орда-Еджена, столица — Сыгнак."},
+      {"id": 11210, "topicId": 21, "era": 2, "q": "Какие годы в истории Золотой Орды называются «Великой смутой» (сменилось около 20 ханов)?", "opts": ["1312–1342 гг.", "1359–1379 гг.", "1389–1395 гг.", "1428–1468 гг."], "a": 1, "exp": "После смерти Бердибека началась «Великая замятня» 1359–1379 гг."},
+      {"id": 11211, "topicId": 21, "era": 2, "q": "В каком году войско Мамая потерпело поражение на Куликовом поле?", "opts": ["1359 г.", "1380 г.", "1382 г.", "1395 г."], "a": 1, "exp": "Куликовская битва произошла в 1380 г."},
+      {"id": 11212, "topicId": 21, "era": 2, "q": "Какой хан Золотой Орды в 1382 г. сжёг Москву и объединил Золотую и Ак Орду?", "opts": ["Тохтамыш", "Берке", "Узбек", "Мамай"], "a": 0, "exp": "Хан Тохтамыш захватил власть и в 1382 г. сжёг Москву."},
+      {"id": 11213, "topicId": 21, "era": 2, "q": "В какие годы эмир Тимур совершил три опустошительных похода против Золотой Орды?", "opts": ["1365, 1370, 1382 гг.", "1389, 1391, 1395 гг.", "1405, 1428, 1457 гг.", "1236, 1241, 1242 гг."], "a": 1, "exp": "Три похода Тимура подорвали экономику Золотой Орды."},
+      {"id": 11214, "topicId": 21, "era": 2, "q": "На какие государства окончательно распалась Золотая Орда в середине XV века?", "opts": ["Белая Орда, Ногайская Орда, Сибирское, Казанское, Крымское и Астраханское ханства", "Казахское и Бухарское", "Караханидское и Хорезм", "Только Могулистан"], "a": 0, "exp": "Окончательный распад в середине XV века."},
+      {"id": 11215, "topicId": 21, "era": 2, "q": "К какому веку монголы на территории Казахстана полностью тюркизировались?", "opts": ["К XIII в.", "К XIV в.", "К XVI в.", "К XVII в."], "a": 1, "exp": "К XIV в. монгольские племена полностью тюркизировались."},
+      {"id": 11301, "topicId": 22, "era": 2, "q": "Какой город был столицей государства Белая Орда (Ак Орда)?", "opts": ["Сыгнак", "Сарайчик", "Алмалык", "Тараз"], "a": 0, "exp": "Столица Ак Орды — г. Сыгнак."},
+      {"id": 11302, "topicId": 22, "era": 2, "q": "Кто является основателем династии правителей Белой Орды?", "opts": ["Орда-Еджен", "Бату-хан", "Шайбан", "Абулхаир"], "a": 0, "exp": "Старший сын Джучи — Орда-Еджен."},
+      {"id": 11303, "topicId": 22, "era": 2, "q": "Каково второе название земель Ак Орды?", "opts": ["Узбекский улус", "Семиречье", "Мавераннахр", "Кыпчакская Орда"], "a": 0, "exp": "Земли Ак Орды также назывались Узбекским улусом."},
+      {"id": 11304, "topicId": 22, "era": 2, "q": "При каких ханах в середине XIV в. Ак Орда освободилась из-под власти Золотой Орды?", "opts": ["Ерзен и Мубарак-ходжа", "Барак и Абулхаир", "Керей и Жаныбек", "Берке и Узбек"], "a": 0, "exp": "Ерзен и Мубарак-ходжа добились независимости от Золотой Орды."},
+      {"id": 11305, "topicId": 22, "era": 2, "q": "При каком правителе в 60–70-х гг. XIV в. Белая Орда достигла максимального усиления и боролась с Тимуром?", "opts": ["Урус-хан", "Орда-Еджен", "Бердибек", "Тоглук-Тимур"], "a": 0, "exp": "Пик могущества — при Урус-хане."},
+      {"id": 11306, "topicId": 22, "era": 2, "q": "В какие годы правил внук Урус-хана хан Барак, временно укрепивший власть?", "opts": ["1389–1395 гг.", "1423–1428 гг.", "1428–1468 гг.", "1465–1474 гг."], "a": 1, "exp": "Барак правил в 1423–1428 гг."},
+      {"id": 11307, "topicId": 22, "era": 2, "q": "В каком году Барак отвоевал у Тимуридов район среднего течения Сырдарьи и г. Сыгнак?", "opts": ["1423 г.", "1425 г.", "1428 г.", "1457 г."], "a": 1, "exp": "В 1425 г. Барак вернул присырдарьинские города."},
+      {"id": 11308, "topicId": 22, "era": 2, "q": "К кому перешла власть на территории Ак Орды после гибели хана Барака в 1428 году?", "opts": ["К Абулхаиру (потомку Шайбана)", "К Керею", "К Эмиру Тимуру", "К Есен-Буге"], "a": 0, "exp": "В 1428 г. к власти пришёл Абулхаир."},
+      {"id": 11309, "topicId": 22, "era": 2, "q": "Какое государство находилось на востоке по соседству с Белой Ордой?", "opts": ["Могулистан", "Золотая Орда", "Государство Тимуридов", "Сибирское ханство"], "a": 0, "exp": "На востоке — Могулистан, на западе — Золотая Орда, на севере — Сибирь, на юге — Тимуриды."},
+      {"id": 11310, "topicId": 22, "era": 2, "q": "Какой регион современного Казахстана НЕ входил в территорию Белой Орды в XIV в.?", "opts": ["Семиречье (Жетысу)", "Восточный Дешт-и Кыпчак", "Низовья Сырдарьи", "Центральный Казахстан"], "a": 0, "exp": "Ак Орда охватывала весь Казахстан, кроме Семиречья."},
+      {"id": 11311, "topicId": 22, "era": 2, "q": "Какой историк XIV в. писал, что восточную часть улуса Джучи получил Орда-Еджен?", "opts": ["Рашид ад-Дин", "Утемис Хаджи", "Бабур", "Кадыргали Жалаири"], "a": 0, "exp": "Рашид ад-Дин (XIV в.) и Абулгази (XVII в.) писали о разделе."},
+      {"id": 11312, "topicId": 22, "era": 2, "q": "Как называлось высшее представительное собрание знати в Белой Орде (и др. постмонгольских государствах)?", "opts": ["Курултай", "Диван", "Аул", "Улус"], "a": 0, "exp": "Курултай собирался раз в год летом."},
+      {"id": 11313, "topicId": 22, "era": 2, "q": "Какое земельное владение в Белой Орде принадлежало исключительно роду Чингизидов («приданое»)?", "opts": ["Инджу", "Вакф", "Икта", "Союргаль"], "a": 0, "exp": "Инджу — наследственные земли Чингизидов."},
+      {"id": 11314, "topicId": 22, "era": 2, "q": "Какой налог в Белой Орде взимался с кочевых скотоводов в виде скота в пользу хана и султана?", "opts": ["Зекет", "Тагар", "Харадж", "Баж"], "a": 0, "exp": "Зекет — налог скотом."},
+      {"id": 11315, "topicId": 22, "era": 2, "q": "Какой налог («дань в виде мяса на убой») платили рядовые скотоводы?", "opts": ["Согым", "Калан", "Харадж", "Копчур"], "a": 0, "exp": "Согым — налог мясом."},
+      {"id": 11401, "topicId": 23, "era": 2, "q": "Какой город был столицей (ставкой) государства Могулистан?", "opts": ["Алмалык (в Илийской долине)", "Самарканд", "Сыгнак", "Сарайчик"], "a": 0, "exp": "Столица Могулистана — г. Алмалык."},
+      {"id": 11402, "topicId": 23, "era": 2, "q": "Какой город был столицей государства Эмира Тимура и Тимуридов?", "opts": ["Самарканд", "Алмалык", "Отрар", "Сыгнак"], "a": 0, "exp": "Столица Тимура — г. Самарканд."},
+      {"id": 11403, "topicId": 23, "era": 2, "q": "Кто стал первым ханом Могулистана (1348–1362/63 гг.)?", "opts": ["Тоглук-Тимур", "Ильяс-Ходжа", "Есен-Буга", "Эмир Пуладчи"], "a": 0, "exp": "Эмир Пуладчи возвёл на престол Тоглук-Тимура."},
+      {"id": 11404, "topicId": 23, "era": 2, "q": "Какому племени принадлежала наследственная должность «улусбек» в Могулистане?", "opts": ["Дулат", "Жалаир", "Кыпчак", "Найман"], "a": 0, "exp": "Улусбеками были главы племени дулат."},
+      {"id": 11405, "topicId": 23, "era": 2, "q": "В каком году и кем была выиграна Батпактинская («Грязевая») битва?", "opts": ["1365 г., Ильяс-Ходжа разбил эмира Тимура", "1370 г., Тимур разбил Ильяс-Ходжу", "1395 г., Тохтамыш", "1457 г., ойраты"], "a": 0, "exp": "В 1365 г. Ильяс-Ходжа разбил силы Мавераннахра."},
+      {"id": 11406, "topicId": 23, "era": 2, "q": "Какой хан Могулистана в середине XV в. принял султанов Керея и Жаныбека?", "opts": ["Есен-Буга", "Хызр-Ходжа", "Мухаммед-хан", "Тоглук-Тимур"], "a": 0, "exp": "Есен-Буга предоставил им долины Чу и Таласа."},
+      {"id": 11407, "topicId": 23, "era": 2, "q": "Какие годы жизни Эмира Тимура (Тамерлана, Аксак-Тимура)?", "opts": ["1336–1405 гг.", "1348–1362 гг.", "1370–1420 гг.", "1428–1468 гг."], "a": 0, "exp": "Эмир Тимур жил в 1336–1405 гг."},
+      {"id": 11408, "topicId": 23, "era": 2, "q": "В каком году и в каком городе умер Эмир Тимур, собравшийся в поход на Китай?", "opts": ["1405 г., в г. Отрар", "1395 г., в Сарай-Берке", "1405 г., в Самарканде", "1370 г., в Бухаре"], "a": 0, "exp": "Тимур умер в 1405 г. в г. Отрар."},
+      {"id": 11409, "topicId": 23, "era": 2, "q": "Какой девиз был у Эмира Тимура?", "opts": ["«Расти ва русти» («Справедливость и сила»)", "«Один закон»", "«Светлый путь»", "«Вся власть биям»"], "a": 0, "exp": "Девиз Тимура — «Справедливость и сила»."},
+      {"id": 11410, "topicId": 23, "era": 2, "q": "Какой титул носил Тимур (он никогда не носил титул хана)?", "opts": ["Эмир", "Каган", "Хан", "Султан"], "a": 0, "exp": "Не будучи чингизидом, он носил титул эмир."},
+      {"id": 11411, "topicId": 23, "era": 2, "q": "Как назывались серебряные монеты, введённые ханом Кебеком в Чагатайском улусе?", "opts": ["«Кебеки»", "«Динары»", "«Тенге»", "«Джарлыки»"], "a": 0, "exp": "Реформа Кебек-хана (1307–1326) ввела монеты «кебеки»."},
+      {"id": 11412, "topicId": 23, "era": 2, "q": "Какой султан Османской империи был разбит войсками Тимура?", "opts": ["Баязид", "Сулейман", "Мехмед", "Абдаллах"], "a": 0, "exp": "Тимур разгромил османского султана Баязида."},
+      {"id": 11413, "topicId": 23, "era": 2, "q": "Какой хан Могулистана обеспечил независимость страны от Тимуридов в начале XV в.?", "opts": ["Сын Хызр-Ходжи", "Кебек", "Бату", "Абулхаир"], "a": 0, "exp": "Хызр-Ходжа и его сын закрепили независимость."},
+      {"id": 11414, "topicId": 23, "era": 2, "q": "В каком году Тимур захватил власть в Мавераннахре и начал 35-летнее правление?", "opts": ["1365 г.", "1370 г.", "1389 г.", "1395 г."], "a": 1, "exp": "В 1370 г. Тимур захватил власть."},
+      {"id": 11415, "topicId": 23, "era": 2, "q": "Какой архитектурный шедевр приказал построить Эмир Тимур в XIV–XV вв.?", "opts": ["Мавзолей Ходжа Ахмеда Ясауи в Туркестане", "Мавзолей Айша-Биби", "Мавзолей Алаша-хана", "Башню Кунгут"], "a": 0, "exp": "В 1397 г. Тимур приказал возвести мавзолей Ясауи."},
+      {"id": 11501, "topicId": 25, "era": 2, "q": "Какой город был столицей ханства Абулхаира (1428–1468 гг.)?", "opts": ["Сыгнак", "Сарайчик", "Алмалык", "Самарканд"], "a": 0, "exp": "Столица ханства Абулхаира — г. Сыгнак."},
+      {"id": 11502, "topicId": 25, "era": 2, "q": "Какой город был столицей Ногайской Орды?", "opts": ["Сарайчик", "Сыгнак", "Самарканд", "Суяб"], "a": 0, "exp": "Центр/столица Ногайской Орды — г. Сарайчик на р. Урал."},
+      {"id": 11503, "topicId": 25, "era": 2, "q": "Как по-другому называлось ханство Абулхаира (1428–1468 гг.)?", "opts": ["Государство кочевых узбеков", "Улус Чагатая", "Старший жуз", "Каракитайское государство"], "a": 0, "exp": "В источниках это Государство кочевых узбеков."},
+      {"id": 11504, "topicId": 25, "era": 2, "q": "В каком году и у какого города Абулхаир потерпел сокрушительное поражение от ойратов?", "opts": ["1428 г., у Сарайчика", "1457 г., близ Сыгнака", "1468 г., в Семиречье", "1500 г., у Самарканда"], "a": 1, "exp": "В 1457 г. близ Сыгнака Абулхаир был разбит ойратами."},
+      {"id": 11505, "topicId": 25, "era": 2, "q": "В каком году умер хан Абулхаир во время похода в Семиречье против Керея и Жаныбека?", "opts": ["1457 г.", "1465 г.", "1468 г.", "1500 г."], "a": 2, "exp": "В 1468 г. Абулхаир умер, и ханство распалось."},
+      {"id": 11506, "topicId": 25, "era": 2, "q": "Кто из внуков Абулхаира в 1500 г. захватил Самарканд и Бухару, утвердив династию Шайбанидов?", "opts": ["Мухаммед Шайбани", "Бабур", "Тохтамыш", "Касым"], "a": 0, "exp": "Мухаммед Шайбани в 1500 г. перенёс центр Шайбанидов в Мавераннахр."},
+      {"id": 11507, "topicId": 25, "era": 2, "q": "В честь кого получила название Ногайская Орда?", "opts": ["В честь беклербека Золотой Орды Ногая", "В честь Едыге", "В честь Чингисхана", "В честь Джучи"], "a": 0, "exp": "Государство названо в честь военачальника Ногая."},
+      {"id": 11508, "topicId": 25, "era": 2, "q": "Кто был фактическим основателем Ногайской Орды (при нём началось обособление после 1398 г.)?", "opts": ["Едыге", "Нур-ал-Дин", "Тохтамыш", "Ногай"], "a": 0, "exp": "Беклербек Едыге одержал победу над Тохтамышем и начал обособление."},
+      {"id": 11509, "topicId": 25, "era": 2, "q": "При каком сыне Едыге в XV в. Ногайская Орда окончательно обособилась?", "opts": ["Нур-ал-Дин", "Шейх-Мамай", "Абулхаир", "Мамай"], "a": 0, "exp": "Окончательное обособление — при Нур-ал-Дине."},
+      {"id": 11510, "topicId": 25, "era": 2, "q": "Какое племя составляло основу населения Ногайской Орды?", "opts": ["Мангыты", "Кыпчаки", "Найманы", "Дулаты"], "a": 0, "exp": "Ногайскую Орду называли также Мангытским юртом."},
+      {"id": 11511, "topicId": 25, "era": 2, "q": "Как назывались предводители тюркских племён (главы улусов) в Ногайской Орде?", "opts": ["Мурзы", "Баскаки", "Тудуны", "Иналы"], "a": 0, "exp": "У ногаев главы племён назывались мурзами."},
+      {"id": 11512, "topicId": 25, "era": 2, "q": "Кто избирал верховного правителя (бия) в Ногайской Орде?", "opts": ["Большой совет (высшая знать и потомки Едыге)", "Только хан", "Русский царь", "Джабгу"], "a": 0, "exp": "Бий избирался Большим советом."},
+      {"id": 11513, "topicId": 25, "era": 2, "q": "Кто из казахских учёных называл ногаев и казахов «двумя родными ордами»?", "opts": ["Шокан Уалиханов", "А. Левшин", "Абай", "Кадыргали Жалаири"], "a": 0, "exp": "Шокан Уалиханов назвал их «двумя родными ордами»."},
+      {"id": 11514, "topicId": 25, "era": 2, "q": "Между какими двумя реками располагалась территория Ногайской Орды?", "opts": ["Между Волгой и Уралом (Яиком)", "Между Иртышом и Ишимом", "Между Чу и Таласом", "Между Сырдарьёй и Амударьёй"], "a": 0, "exp": "Территория — между Волгой и Уралом."},
+      {"id": 11515, "topicId": 25, "era": 2, "q": "В каком десятилетии XVI в. Ногайская Орда распалась на несколько владений после захвата Россией Казани и Астрахани?", "opts": ["В 50-е гг. XVI в.", "В 10-е гг. XVI в.", "В 90-е гг. XVI в.", "В 30-е гг. XVII в."], "a": 0, "exp": "В 1552 и 1556 гг. Россия захватила Казань и Астрахань."},
+      {"id": 11601, "topicId": 29, "era": 3, "q": "Какой город стал первой столицей Казахского ханства?", "opts": ["Сыгнак", "Туркестан", "Ташкент", "Суяб"], "a": 0, "exp": "Первой столицей Казахского ханства был г. Сыгнак."},
+      {"id": 11602, "topicId": 29, "era": 3, "q": "В каком году и в какой местности было провозглашено Казахское ханство?", "opts": ["1465 г., в долинах Чу и Таласа (Козыбасы)", "1457 г., близ Сыгнака", "1468 г., в Сарайчике", "1511 г., в Туркестане"], "a": 0, "exp": "Провозглашено в 1465 г. в Козыбасы."},
+      {"id": 11603, "topicId": 29, "era": 3, "q": "Кто стал первым ханом Казахского ханства как старший по возрасту?", "opts": ["Керей-хан (1465–1474 гг.)", "Жаныбек-хан", "Бурундук-хан", "Касым-хан"], "a": 0, "exp": "Первым ханом стал Керей."},
+      {"id": 11604, "topicId": 29, "era": 3, "q": "Каково значение тюркского термина «казах»?", "opts": ["«Свободный, вольный человек»", "«Воин»", "«Степняк»", "«Богатый»"], "a": 0, "exp": "Термин «казах» означает свободного, вольного человека."},
+      {"id": 11605, "topicId": 29, "era": 3, "q": "Сколько человек перекочевало с Кереем и Жаныбеком в Могулистан?", "opts": ["Около 50 тыс.", "Около 200 тыс.", "Около 1 млн", "Около 300 тыс."], "a": 1, "exp": "Численность населения достигла 200 тыс. человек."},
+      {"id": 11606, "topicId": 29, "era": 3, "q": "В каком году султан Касым разбил Мухаммеда Шайбани под Сыгнаком?", "opts": ["1470 г.", "1500 г.", "1510 г.", "1513 г."], "a": 2, "exp": "В 1510 г. Касым нанёс поражение Шайбани под Сыгнаком."},
+      {"id": 11607, "topicId": 29, "era": 3, "q": "В каком городе и в каком году умер Мухаммед Шайбани в войне с иранским шахом Исмаилом?", "opts": ["Осенью 1510 г. под Мервом", "В 1518 г. в Сарайчике", "В 1500 г. в Самарканде", "В 1468 г. в Жетысу"], "a": 0, "exp": "Осенью 1510 г. под Мервом."},
+      {"id": 11608, "topicId": 29, "era": 3, "q": "На какие два государства распались владения Шайбанидов после смерти Мухаммеда Шайбани?", "opts": ["Бухарское (Бухара) и Хивинское (Хива)", "Казахское и Ногайское", "Самаркандское и Ташкентское", "Крымское и Астраханское"], "a": 0, "exp": "Раскол на Бухарское и Хивинское ханства."},
+      {"id": 11609, "topicId": 29, "era": 3, "q": "В какие годы правил Касым-хан?", "opts": ["1465–1474 гг.", "1474–1511 гг.", "1511–1518 гг.", "1538–1580 гг."], "a": 2, "exp": "Касым-хан правил в 1511–1518 гг."},
+      {"id": 11610, "topicId": 29, "era": 3, "q": "Какой свод законов создал Касым-хан?", "opts": ["«Касым ханның қасқа жолы» («Светлый путь Касым-хана»)", "«Жеты-Жаргы»", "«Есім ханның ескі жолы»", "«Великая Яса»"], "a": 0, "exp": "Включал 5 разделов: имущественный, уголовный, военный, посольский, общественный."},
+      {"id": 11611, "topicId": 29, "era": 3, "q": "Какой город без боя сдался Касым-хану в 1513 году?", "opts": ["Сайрам", "Ташкент", "Самарканд", "Бухара"], "a": 0, "exp": "В 1513 г. правитель Сайрама сдал город Касым-хану."},
+      {"id": 11612, "topicId": 29, "era": 3, "q": "Какова была численность населения и войска при Касым-хане по сведениям Мухаммеда Хайдара Дулати?", "opts": ["Более 1 млн человек и до 300 тыс. воинов", "200 тыс. и 50 тыс.", "500 тыс. и 100 тыс.", "2 млн и 500 тыс."], "a": 0, "exp": "Наивысший расцвет численности и военной мощи."},
+      {"id": 11613, "topicId": 29, "era": 3, "q": "Где умер и был похоронен Касым-хан в 1518 году?", "opts": ["В г. Сарайчик", "В г. Туркестан", "В г. Сыгнак", "В г. Ташкент"], "a": 0, "exp": "Умер и похоронен в г. Сарайчик."},
+      {"id": 11614, "topicId": 29, "era": 3, "q": "Кто из немецких дипломатов первым оставил сведения о казахах в Западной Европе (первая пол. XVI в.)?", "opts": ["Сигизмунд Герберштейн", "Вильгельм Рубрук", "Марко Поло", "А. Левшин"], "a": 0, "exp": "В «Записках» С. Герберштейна."},
+      {"id": 11615, "topicId": 29, "era": 3, "q": "Какой хан правил более 30 лет (1474–1511 гг.), но не смог удержать власть и удалился в Самарканд?", "opts": ["Бурундук-хан (Мурундук)", "Керей-хан", "Тахир-хан", "Хакназар-хан"], "a": 0, "exp": "Бурундук-хан ушёл в Самарканд около 1511 г."},
+      {"id": 11701, "topicId": 34, "era": 3, "q": "Какой город стал столицей Казахского ханства при Есим-хане после победы над бухарцами?", "opts": ["Туркестан", "Сыгнак", "Сарайчик", "Самарканд"], "a": 0, "exp": "С 1624 г. столицей стал г. Туркестан."},
+      {"id": 11702, "topicId": 34, "era": 3, "q": "В какие годы правил хан Хакназар (сын Касыма)?", "opts": ["1511–1518 гг.", "1538–1580 гг.", "1582–1598 гг.", "1598–1628 гг."], "a": 1, "exp": "Хакназар правил в 1538–1580 гг."},
+      {"id": 11703, "topicId": 34, "era": 3, "q": "С каким бухарским ханом Хакназар заключил «клятвенный договор» о дружбе против Баба-султана?", "opts": ["С Абдаллахом II", "С Мухаммедом Шайбани", "С Кучумом", "С Иваном Грозным"], "a": 0, "exp": "Договор с Абдаллахом II в 70-х гг. XVI в."},
+      {"id": 11704, "topicId": 34, "era": 3, "q": "Кто убил послов и двух сыновей Хакназара, что привело к гибели хана в 1580 году?", "opts": ["Баба-султан (правитель Ташкента)", "Абдаллах II", "Хан Кучум", "Турсун"], "a": 0, "exp": "В 1579–1580 гг. конфликт с Баба-султаном."},
+      {"id": 11705, "topicId": 34, "era": 3, "q": "В каком году и с какой целью хан Тауекел отправил посольство в Москву?", "opts": ["В 1594 г., за освобождением Ораз-Мухаммеда и «огненным боем»", "В 1569 г., для торговли", "В 1624 г., против джунгар", "В 1511 г., за миром"], "a": 0, "exp": "Посольство 1594 г. к русскому царю."},
+      {"id": 11706, "topicId": 34, "era": 3, "q": "Какие города захватил Тауекел в войне 1597–1598 гг. с Бухарским ханством?", "opts": ["Сайрам, Ташкент, Туркестан, Самарканд", "Только Самарканд", "Только Сарайчик", "Омск и Тобольск"], "a": 0, "exp": "У стен Бухары он был тяжело ранен и вскоре умер."},
+      {"id": 11707, "topicId": 34, "era": 3, "q": "В каком году Тауекел оставил Самарканд бухарцам, а Есим-хан закрепил за казахами Ташкент, Сайрам и Туркестан?", "opts": ["В 1598 г.", "В 1603 г.", "В 1627 г.", "В 1643 г."], "a": 0, "exp": "Итог войны 1597–1598 гг."},
+      {"id": 11708, "topicId": 34, "era": 3, "q": "В какие годы длилась казахско-бухарская война при Есим-хане за Присырдарьинский регион?", "opts": ["1582–1598 гг.", "1603–1624 гг.", "1635–1652 гг.", "1680–1715 гг."], "a": 1, "exp": "Война шла более 20 лет (1603–1624 гг.)."},
+      {"id": 11709, "topicId": 34, "era": 3, "q": "Где в 1603 году произошёл первый полный разгром бухарского войска Есим-ханом?", "opts": ["В местности Айгыр-Жар", "Под Отраром", "В Орбулаке", "У горы Козыбасы"], "a": 0, "exp": "Битва в местности Айгыр-Жар."},
+      {"id": 11710, "topicId": 34, "era": 3, "q": "Кто поднял мятеж против Есим-хана в 1613 г. при поддержке рода катаган?", "opts": ["Турсун (правитель Ташкента)", "Абдаллах", "Шигай", "Хакназар"], "a": 0, "exp": "В 1613 г. установилось двоевластие с Турсуном."},
+      {"id": 11711, "topicId": 34, "era": 3, "q": "В каком году Есим-хан окончательно разгромил Турсуна (а род катаган был приговорён к уничтожению)?", "opts": ["1613 г.", "1624 г.", "1627 г.", "1628 г."], "a": 2, "exp": "В 1627 г. Есим-хан подавил мятеж Турсуна."},
+      {"id": 11712, "topicId": 34, "era": 3, "q": "Как называлась правовая реформа Есим-хана?", "opts": ["«Есім ханның ескі жолы» («Древняя дорога хана Есима»)", "«Касым ханның қасқа жолы»", "«Жеты-Жаргы»", "«Яса»"], "a": 0, "exp": "Реформа заменила улусную систему жузовой."},
+      {"id": 11713, "topicId": 34, "era": 3, "q": "Какая новая система управления заменила улусную в начале XVII века при Есим-хане?", "opts": ["Жузовая организация", "Аймачная", "Удельная", "Свободная"], "a": 0, "exp": "Усиление власти биев и старшин."},
+      {"id": 11714, "topicId": 34, "era": 3, "q": "Где похоронен хан Есим, умерший в 1628 году?", "opts": ["Возле мавзолея Ходжа Ахмеда Ясауи в Туркестане", "В Сарайчике", "В Самарканде", "В Ташкенте"], "a": 0, "exp": "Есим-хан похоронен в Туркестане."},
+      {"id": 11715, "topicId": 34, "era": 3, "q": "Какой царь выдал казахам при Хакназаре грамоту на беспошлинную торговлю с Россией?", "opts": ["Иван Грозный (Иван IV)", "Борис Годунов", "Пётр I", "Алексей Михайлович"], "a": 0, "exp": "Иван IV вёл переговоры с Хакназаром против Сибирского хана Кучума."},
+      {"id": 11801, "topicId": 39, "era": 3, "q": "Какой город был столицей Казахского ханства при Тауке-хане?", "opts": ["Туркестан", "Сыгнак", "Сарайчик", "Самарканд"], "a": 0, "exp": "Столицей единого ханства при Тауке был г. Туркестан."},
+      {"id": 11802, "topicId": 39, "era": 3, "q": "В каком году образовалось Джунгарское ханство?", "opts": ["1628 г.", "1635 г.", "1643 г.", "1680 г."], "a": 1, "exp": "В 1635 г. ойраты создали Джунгарское ханство."},
+      {"id": 11803, "topicId": 39, "era": 3, "q": "Какое прозвище получил в народе хан Жангир (1629–1652 гг.) за отвагу?", "opts": ["Салкам Жангир («Грозный, Внушительный»)", "Абу Музахим", "Ликург орд казачьих", "Бату-Саин"], "a": 0, "exp": "Прозвище — Салкам Жангир."},
+      {"id": 11804, "topicId": 39, "era": 3, "q": "В каком году произошла знаменитая Орбулакская битва?", "opts": ["1635 г.", "1643 г.", "1652 г.", "1710 г."], "a": 1, "exp": "Орбулакская битва произошла в 1643 году."},
+      {"id": 11805, "topicId": 39, "era": 3, "q": "С каким количеством воинов Жангир-хан сдерживал 50-тысячную армию Батур-хунтайджи в Орбулаке?", "opts": ["С 600 воинами", "С 5 тыс. воинов", "С 20 тыс. воинов", "С 300 тыс. воинов"], "a": 0, "exp": "600 воинов использовали окопы и огнестрельное оружие."},
+      {"id": 11806, "topicId": 39, "era": 3, "q": "Кто пришёл на помощь Жангир-хану в Орбулакской битве с 20-тысячным войском из Самарканда?", "opts": ["Батыр Жалантос", "Кабанбай-батыр", "Богенбай-батыр", "Толе-би"], "a": 0, "exp": "Жалантос-батыр ударил в тыл джунгар."},
+      {"id": 11807, "topicId": 39, "era": 3, "q": "В какие годы правил Тауке-хан («золотой век» Казахского ханства)?", "opts": ["1598–1628 гг.", "1629–1652 гг.", "1680–1715 гг.", "1710–1723 гг."], "a": 2, "exp": "Тауке-хан правил в 1680–1715 гг."},
+      {"id": 11808, "topicId": 39, "era": 3, "q": "Какой учёный XIX в. назвал Тауке-хана «Ликургом орд казачьих»?", "opts": ["А. И. Левшин", "В. В. Бартольд", "В. Томсен", "Ш. Уалиханов"], "a": 0, "exp": "А. Левшин сравнил Тауке с античным законодателем Ликургом."},
+      {"id": 11809, "topicId": 39, "era": 3, "q": "В каком урочище Тауке-хан собрал биев трёх жузов и создал свод законов «Жеты-Жаргы»?", "opts": ["Культобе", "Козыбасы", "Айгыр-Жар", "Орбулак"], "a": 0, "exp": "На Сырдарье в урочище Культобе."},
+      {"id": 11810, "topicId": 39, "era": 3, "q": "Кто из великих биев представлял Старший жуз?", "opts": ["Толе-би", "Казыбек-би", "Айтеке-би", "Жалантос"], "a": 0, "exp": "Толе-би — Старший жуз (12 лет правил в Ташкенте)."},
+      {"id": 11811, "topicId": 39, "era": 3, "q": "Кто из великих биев представлял Средний жуз и носил прозвище «Каздауысты»?", "opts": ["Казыбек-би", "Толе-би", "Айтеке-би", "Майкы-би"], "a": 0, "exp": "Казыбек-би — Средний жуз."},
+      {"id": 11812, "topicId": 39, "era": 3, "q": "Кто из великих биев в 30 лет стал старшим бием Младшего жуза?", "opts": ["Айтеке-би", "Толе-би", "Казыбек-би", "Едиге"], "a": 0, "exp": "Айтеке-би — Младший жуз."},
+      {"id": 11813, "topicId": 39, "era": 3, "q": "Какой размер куна (штрафа) за убийство мужчины и женщины предусматривал «Жеты-Жаргы»?", "opts": ["За мужчину — 1000 баранов, за женщину — 500", "За мужчину — 100, за женщину — 50", "За обоих — 500", "По 7000 баранов"], "a": 0, "exp": "За убийство султана или ходжи кун был в 7 раз выше."},
+      {"id": 11814, "topicId": 39, "era": 3, "q": "Как наказывался вор по законам «Жеты-Жаргы»?", "opts": ["«Трижды девять раз украденного» (в 27-кратном размере)", "Смертная казнь", "Штраф 100 баранов", "Изгнание"], "a": 0, "exp": "Строгое имущественное взыскание."},
+      {"id": 11815, "topicId": 39, "era": 3, "q": "В каком году Тауке-хан созвал курултай всех трёх жузов в Каракумах для отпора джунгарам?", "opts": ["1681 г.", "1710 г.", "1715 г.", "1764 г."], "a": 1, "exp": "В 1710 г. в Каракумах было создано общеказахское ополчение."},
+      {"id": 11901, "topicId": 17, "era": 1, "q": "Кто и в каком году ввёл термин «Великий шёлковый путь»?", "opts": ["Фердинанд Рихтгофен в 1877 г.", "В. Томсен в 1893 г.", "В. Бартольд в 1900 г.", "А. Левшин в 1832 г."], "a": 0, "exp": "Немецкий географ Ф. Рихтгофен в 1877 г."},
+      {"id": 11902, "topicId": 17, "era": 1, "q": "Какова была общая протяжённость Великого шёлкового пути?", "opts": ["Около 3 тыс. км", "Около 7 тыс. км", "Около 12 тыс. км", "Около 20 тыс. км"], "a": 1, "exp": "Путь тянулся около 7 тыс. км (от Средиземного моря до Китая)."},
+      {"id": 11903, "topicId": 17, "era": 1, "q": "Из каких трёх частей состоял средневековый город?", "opts": ["Цитадель, шахристан, рабад", "Аул, улус, жуз", "Орда, диван, курултай", "Север, юг, центр"], "a": 0, "exp": "Цитадель (ставка правителя), шахристан (знать), рабад (ремесленники)."},
+      {"id": 11904, "topicId": 17, "era": 1, "q": "Какой город Южного Казахстана был крупнейшим узлом караванных путей на ВШП?", "opts": ["Отрар", "Суяб", "Карантия", "Сарайчик"], "a": 0, "exp": "От Отрара дороги шли на Шавгар, Васидж и Хорезм."},
+      {"id": 11905, "topicId": 17, "era": 1, "q": "Назовите две главные причины упадка Великого шёлкового пути?", "opts": ["Нашествия монголов (XIII–XIV вв.) и открытие морского пути из Европы в Азию (конец XV в.)", "Засуха и пожары", "Запрет торговли Китаем", "Нашествие арабов"], "a": 0, "exp": "Монголы и Великие географические открытия."},
+      {"id": 11906, "topicId": 17, "era": 1, "q": "Какой фламандский посол проехал по северному направлению ВШП через Жетысу к Менгу-хану?", "opts": ["Вильгельм де Рубрук", "Марко Поло", "Земарх", "С. Герберштейн"], "a": 0, "exp": "В 1253–1255 гг. Вильгельм де Рубрук посетил ставку хана."},
+      {"id": 11907, "topicId": 17, "era": 1, "q": "Что такое сардоба в раннесредневековой архитектуре?", "opts": ["Купольное сооружение над колодцем вдоль караванных путей", "Каменное изваяние", "Дворец кагана", "Могильник в виде юрты"], "a": 0, "exp": "Сардобы строили для снабжения караванов водой."},
+      {"id": 11908, "topicId": 17, "era": 1, "q": "Что такое дын в архитектуре VI–IX вв.?", "opts": ["Строение из камня в виде юрты на месте захоронения", "Колодец с куполом", "Торговый рынок", "Городская стена"], "a": 0, "exp": "Дыны строили из камня на могилах."},
+      {"id": 11909, "topicId": 17, "era": 1, "q": "Что такое балбалы?", "opts": ["Каменные изваяния, изображающие людей", "Монеты", "Рукописи", "Посуда"], "a": 0, "exp": "Ставились до XII–XIII вв. до полного утверждения ислама."},
+      {"id": 11910, "topicId": 17, "era": 1, "q": "Какая столица ранних тюргешей упоминалась как «город купцов» и «город тюрков-чаруков»?", "opts": ["Тараз", "Отрар", "Янгикент", "Имакия"], "a": 0, "exp": "Тараз в источниках — город купцов."},
+      {"id": 11911, "topicId": 17, "era": 1, "q": "В каком городе находится мавзолейный комплекс Ходжа Ахмеда Ясауи (построен в 1397 г.)?", "opts": ["Туркестан (Ясы)", "Тараз", "Отрар", "Сыгнак"], "a": 0, "exp": "Туркестан — религиозный центр Казахстана."},
+      {"id": 11912, "topicId": 17, "era": 1, "q": "Где расположен мавзолей Алаша-хана?", "opts": ["В Центральном Казахстане на берегу р. Каракенгир", "В Таразе", "В Отраре", "В Туркестане"], "a": 0, "exp": "Памятник XV в. в Центральном Казахстане."},
+      {"id": 11913, "topicId": 17, "era": 1, "q": "Близ какого города находится мавзолей Кок-Кесене (XIV–XV вв.)?", "opts": ["Сыгнак", "Тараз", "Отрар", "Алматы"], "a": 0, "exp": "Мавзолей Кок-Кесене близ городища Сыгнак."},
+      {"id": 11914, "topicId": 17, "era": 1, "q": "Какой город в XVI–XVII вв. был торговым центром, но в начале XVII в. разрушен джунгарами (около 200 лет за него шли войны)?", "opts": ["Сауран", "Сарайчик", "Испиджаб", "Кунгут"], "a": 0, "exp": "За Сауран около 100 лет воевали казахи и узбеки."},
+      {"id": 11915, "topicId": 17, "era": 1, "q": "Сколько крупных городов существовало только в Шуйской долине в VI–VIII вв.?", "opts": ["Не менее 18", "Около 5", "Около 50", "Только 2"], "a": 0, "exp": "В Шуйской долине насчитывалось не менее 18 городов."},
+      {"id": 12001, "topicId": 46, "era": 4, "q": "В каком городе (округе) родился великий учёный Абу-Насыр аль-Фараби (870–950 гг.)?", "opts": ["Фараб (Отрар)", "Баласагун", "Кашгар", "Сайрам"], "a": 0, "exp": "Аль-Фараби прозвали «Вторым учителем» после Аристотеля."},
+      {"id": 12002, "topicId": 46, "era": 4, "q": "Какой главный труд написал Махмуд Кашгари (1030–1090 гг.)?", "opts": ["«Диван лугат ат-тюрк» («Словарь тюркских наречий»)", "«Кутадгу билиг»", "«Дивани хикмет»", "«Джами ат-таварих»"], "a": 0, "exp": "Труд посвящён тюркским языкам, истории и этнографии."},
+      {"id": 12003, "topicId": 46, "era": 4, "q": "Какое произведение написал Юсуф Баласагуни (1021–1075 гг.)?", "opts": ["«Кутадгу билиг» («Знание, приносящее счастье»)", "«Дивани хикмет»", "«Дар истины»", "«Тарих-и Рашиди»"], "a": 0, "exp": "За эту поэму Баласагуни получил титул «главного визиря»."},
+      {"id": 12004, "topicId": 46, "era": 4, "q": "Какой сборник религиозно-мистических стихов написал Ходжа Ахмед Ясауи (1103–1167 гг.)?", "opts": ["«Дивани хикмет» («Книга о премудрости»)", "«Кутадгу билиг»", "«Мухаббат-наме»", "«Кодекс Куманикус»"], "a": 0, "exp": "Ясауи родился в Сайраме, проповедовал в Ясы (Туркестан)."},
+      {"id": 12005, "topicId": 46, "era": 4, "q": "Кто автор труда «Тарих-и Рашиди» («Рашидова история»)?", "opts": ["Мухаммед Хайдар Дулати", "Кадыргали Жалаири", "Бабур", "Абулгази Бахадур"], "a": 0, "exp": "Труд описывает историю Могулистана и казахов XIV–XVI вв."},
+      {"id": 12006, "topicId": 46, "era": 4, "q": "Кому передал свой труд «Джами ат-таварих» («Сборник летописей») Кадыргали Жалаири?", "opts": ["Русскому царю Борису Годунову", "Хан Тауекелу", "Ивану Грозному", "Бабуру"], "a": 0, "exp": "Написан на казахском языке арабским алфавитом в начале XVII в."},
+      {"id": 12007, "topicId": 46, "era": 4, "q": "Кто написал «Чингис-наме» (историю династии Джучи)?", "opts": ["Утемис Хаджи", "Усман Кухистани", "Бабур", "Ахмед Иугнеки"], "a": 0, "exp": "Труд написан в XVI в."},
+      {"id": 12008, "topicId": 46, "era": 4, "q": "Кто является автором «Шежире-и тюрк» («Тюркская летопись»)?", "opts": ["Хан Хивы Абулгази Бахадур", "Кадыргали Жалаири", "Усман Кухистани", "Дулати"], "a": 0, "exp": "Абулгази написал историю Чингисхана в XVII в."},
+      {"id": 12009, "topicId": 46, "era": 4, "q": "Кто из поэтов-мыслителей XV в. стал первым жырау Казахского ханства?", "opts": ["Асан Кайгы", "Сыпыра-жырау", "Кетбуга", "Кодан-Тайши"], "a": 0, "exp": "Асан Кайгы — первый жырау Казахского ханства."},
+      {"id": 12010, "topicId": 46, "era": 4, "q": "В какой поэме и кем была воспета история о мужественном Тенгри и божестве Умай?", "opts": ["В древнетюркском тенгрианстве (Умай — покровительница очага и детей)", "В буддизме", "В зороастризме", "В манихействе"], "a": 0, "exp": "Умай — женское божество домашнего очага и детей."},
+      {"id": 12011, "topicId": 46, "era": 4, "q": "В каких городах Жетысу в VII–VIII вв. строились христианские (несторианские) храмы?", "opts": ["Тараз и Мерке", "Сарайчик и Имакия", "Янгикент и Кунгут", "Отрар и Сыгнак"], "a": 0, "exp": "Христианские церкви в Таразе и Мерке."},
+      {"id": 12012, "topicId": 46, "era": 4, "q": "Как назывался высокий (около 70 см) свадебный головной убор казахской девушки в первый год замужества?", "opts": ["Саукеле", "Кимешек", "Жаулык", "Такия"], "a": 0, "exp": "Саукеле носили до рождения первого ребёнка."},
+      {"id": 12013, "topicId": 46, "era": 4, "q": "Как называлось ритуальное блюдо из семи компонентов на праздник Наурыз?", "opts": ["Наурыз-коже", "Бешбармак", "Куырдак", "Казы"], "a": 0, "exp": "Наурыз-коже готовят из семи ингредиентов."},
+      {"id": 12014, "topicId": 46, "era": 4, "q": "Как называется казахский обряд очищения огнём, когда злых духов изгоняли с помощью огня?", "opts": ["Аластау", "Беташар", "Жоктау", "Айтыс"], "a": 0, "exp": "Очищение огнём — аластау."},
+      {"id": 12015, "topicId": 46, "era": 4, "q": "Что такое айтыс в устном народном творчестве казахов?", "opts": ["Поэтическое состязание акынов-импровизаторов", "Песня-плач об умершем", "Свадебная песня", "Похвала жениху"], "a": 0, "exp": "Айтыс — состязание двух акынов."}
+    ];
+
+    // ========================================================================
+    // 3. ФЛЕШ-КАРТЫ (40 КАРТОЧЕК)
+    // ========================================================================
+    const FLASHCARDS = [
+      { id: 'c1', cat: 'Даты', front: '542 г.', back: 'Первое упоминание о тюрках в китайских источниках' },
+      { id: 'c2', cat: 'Даты', front: '552 г.', back: 'Образование Тюркского каганата (Бумын-каган)' },
+      { id: 'c3', cat: 'Даты', front: '568 г.', back: 'Посольство Маниаха в Византию' },
+      { id: 'c4', cat: 'Даты', front: '603 г.', back: 'Раскол Тюркского каганата на Западный и Восточный' },
+      { id: 'c5', cat: 'Даты', front: '751 г.', back: 'Атлахская битва (разгром Китая арабами и карлуками)' },
+      { id: 'c6', cat: 'Даты', front: '840 г.', back: 'Разгром Уйгурского каганата; карлукский джабгу стал каганом' },
+      { id: 'c7', cat: 'Даты', front: '960 г.', back: 'Объявление ислама госрелигией Караханидов (Муса-хан)' },
+      { id: 'c8', cat: 'Даты', front: '1007 г.', back: 'Принятие несторианства найманами и кереитами' },
+      { id: 'c9', cat: 'Даты', front: '1141 г.', back: 'Катванская битва (победа каракитаев)' },
+      { id: 'c10', cat: 'Даты', front: '1206 г.', back: 'Курултай — Темучин провозглашён Чингисханом' },
+      { id: 'c11', cat: 'Даты', front: '1218 г.', back: '«Отрарская катастрофа» (Каир-хан)' },
+      { id: 'c12', cat: 'Даты', front: '1312 г.', back: 'Узбек-хан объявил ислам госрелигией Золотой Орды' },
+      { id: 'c13', cat: 'Даты', front: '1365 г.', back: 'Батпактинская («Грязевая») битва (Ильяс-Ходжа vs Тимур)' },
+      { id: 'c14', cat: 'Даты', front: '1428 г.', back: 'Образование ханства Абулхаира' },
+      { id: 'c15', cat: 'Даты', front: '1457 г.', back: 'Поражение Абулхаира от ойратов у Сыгнака' },
+      { id: 'c16', cat: 'Даты', front: '1465–1466 гг.', back: 'Образование Казахского ханства (Козыбасы)' },
+      { id: 'c17', cat: 'Даты', front: '1510 г.', back: 'Битва под Мервом, гибель Мухаммеда Шайбани' },
+      { id: 'c18', cat: 'Даты', front: '1627 г.', back: '«Катаганское побоище» — разгром мятежа Турсуна' },
+      { id: 'c19', cat: 'Даты', front: '1643 г.', back: 'Орбулакская битва (600 vs 50 тыс., помощь Жалантоса)' },
+      { id: 'c20', cat: 'Даты', front: '1710 г.', back: 'Курултай в Каракумах (ополчение Богенбай-батыра)' },
+      { id: 'c21', cat: 'Термины', front: 'Он ок будун', back: '«Десятистрельный племенной союз» Западнотюркского каганата' },
+      { id: 'c22', cat: 'Термины', front: 'Тудун', back: 'Наместник кагана, контролировавший сбор дани' },
+      { id: 'c23', cat: 'Термины', front: 'Икта', back: 'Земельный надел за службу с правом сбора налогов' },
+      { id: 'c24', cat: 'Термины', front: 'Вакуф', back: 'Земли мечетей и духовенства, освобождённые от налогов' },
+      { id: 'c25', cat: 'Термины', front: 'Гурхан', back: 'Титул верховного правителя («хан ханов») у каракитаев' },
+      { id: 'c26', cat: 'Термины', front: 'Яланкуг', back: 'Название раба в труде Махмуда Кашгари' },
+      { id: 'c27', cat: 'Термины', front: 'Сардоба', back: 'Купольное сооружение над колодцем вдоль караванного пути' },
+      { id: 'c28', cat: 'Термины', front: 'Балбал', back: 'Каменное изваяние, изображающее человека' },
+      { id: 'c29', cat: 'Термины', front: 'Ханталапай', back: 'Традиция дележа скота избранного хана между участниками выборов' },
+      { id: 'c30', cat: 'Термины', front: 'Барымта', back: 'Насильственный угон скота как возмещение при уклонении от суда' },
+      { id: 'c31', cat: 'Термины', front: 'Аменгерство', back: 'Обычай перехода жены умершего к его брату' },
+      { id: 'c32', cat: 'Термины', front: 'Кун', back: 'Имущественное возмещение за убийство (1000/500 баранов)' },
+      { id: 'c33', cat: 'Правители', front: 'Бумын-каган', back: 'Основатель Тюркского каганата (552 г.)' },
+      { id: 'c34', cat: 'Правители', front: 'Сулу-каган', back: 'Тюргешский каган (715–738), прозван арабами «Абу Музахим»' },
+      { id: 'c35', cat: 'Правители', front: 'Сатук Богра-хан', back: 'Основатель государства Караханидов (942–955)' },
+      { id: 'c36', cat: 'Правители', front: 'Касым-хан (1511–1518)', back: '«Қасым ханның қасқа жолы», 1 млн подданных и 300 тыс. войско' },
+      { id: 'c37', cat: 'Правители', front: 'Хакназар-хан (1538–1580)', back: '«Хан казахов и кыргызов», союз с Абдаллахом II' },
+      { id: 'c38', cat: 'Правители', front: 'Есим-хан (1598–1628)', back: '«Есім ханның ескі жолы», переход к жузовой системе' },
+      { id: 'c39', cat: 'Правители', front: 'Жангир-хан (1629–1652)', back: '«Салкам Жангир», герой Орбулакской битвы' },
+      { id: 'c40', cat: 'Правители', front: 'Тауке-хан (1680–1715)', back: '«Золотой век», свод законов «Жеты-Жаргы», Совет биев' },
+// --- ДОБАВЛЕННЫЕ ДАТЫ (c41–c75) ---
+      { id: 'c41', cat: 'Даты', front: '552–1219 гг.', back: 'Эпоха тюркских каганатов на территории Казахстана' },
+      { id: 'c42', cat: 'Даты', front: '603–704 гг.', back: 'Годы существования Западнотюркского каганата' },
+      { id: 'c43', cat: 'Даты', front: '682–744 гг.', back: 'Годы существования Восточнотюркского каганата' },
+      { id: 'c44', cat: 'Даты', front: '704–756 гг.', back: 'Годы существования Тюргешского каганата' },
+      { id: 'c45', cat: 'Даты', front: '731 г.', back: 'Год смерти полководца Культегина' },
+      { id: 'c46', cat: 'Даты', front: '744 г.', back: 'Уйгуры и карлуки сокрушили Восточнотюркский каганат' },
+      { id: 'c47', cat: 'Даты', front: '756–940 гг.', back: 'Годы существования Карлукского каганата' },
+      { id: 'c48', cat: 'Даты', front: '942–1212 гг.', back: 'Годы существования государства Караханидов' },
+      { id: 'c49', cat: 'Даты', front: '965 г.', back: 'Союз огузов с Киевской Русью и разгром Хазарского каганата' },
+      { id: 'c50', cat: 'Даты', front: '1125–1212 гг.', back: 'Годы существования государства каракитаев' },
+      { id: 'c51', cat: 'Даты', front: '1201 г.', back: 'Жамука (жалаир) объявил себя гурханом' },
+      { id: 'c52', cat: 'Даты', front: '1204 г.', back: 'Окончательный разгром найманов монголами' },
+      { id: 'c53', cat: 'Даты', front: '1218–1224 гг.', back: 'Завоевание территории Казахстана монголами' },
+      { id: 'c54', cat: 'Даты', front: '1321 г.', back: 'Денежная реформа хана Кебека (серебряная монета «кебек»)' },
+      { id: 'c55', cat: 'Даты', front: '1348 г.', back: 'Избрание Тоглук-Тимура первым ханом Могулистана' },
+      { id: 'c56', cat: 'Даты', front: '1359–1379 гг.', back: '«Великая смута» в Золотой Орде (~20 ханов за 20 лет)' },
+      { id: 'c57', cat: 'Даты', front: '1382 г.', back: 'Поход хана Тохтамыша и сожжение Москвы' },
+      { id: 'c58', cat: 'Даты', front: '1389, 1391, 1395 гг.', back: 'Три похода Эмира Тимура против Золотой Орды' },
+      { id: 'c59', cat: 'Даты', front: '1405 г.', back: 'Смерть Эмира Тимура в городе Отрар' },
+      { id: 'c60', cat: 'Даты', front: '1428–1468 гг.', back: 'Годы существования ханства Абулхаира' },
+      { id: 'c61', cat: 'Даты', front: '1465–1474 гг.', back: 'Правление первого казахского хана Керея' },
+      { id: 'c62', cat: 'Даты', front: '1474–1511 гг.', back: 'Правление хана Бурундука (сына Керея)' },
+      { id: 'c63', cat: 'Даты', front: '1500 г.', back: 'Мухаммед Шайбани захватил Самарканд и Бухару' },
+      { id: 'c64', cat: 'Даты', front: '1513 г.', back: 'Город Сайрам сдан Касым-хану без боя' },
+      { id: 'c65', cat: 'Даты', front: '1522 г.', back: 'Гибель сына Касым-хана — Мамаш-хана' },
+      { id: 'c66', cat: 'Даты', front: '20–30-е гг. XVI в.', back: '«Смутное время» в Казахском ханстве (Мамаш, Тахир, Буйдаш)' },
+      { id: 'c67', cat: 'Даты', front: '1580 г.', back: 'Гибель Хакназар-хана по приказу Баба-султана' },
+      { id: 'c68', cat: 'Даты', front: '1582 г.', back: 'Разгром Баба-султана и смерть Шигай-хана' },
+      { id: 'c69', cat: 'Даты', front: '1594 г.', back: 'Посольство Тауекел-хана в Москву за «огненным боем»' },
+      { id: 'c70', cat: 'Даты', front: '1603–1624 гг.', back: 'Казахско-бухарская война при Есим-хане (более 20 лет)' },
+      { id: 'c71', cat: 'Даты', front: '1635 г.', back: 'Образование Джунгарского ханства (объединение ойратов)' },
+      { id: 'c72', cat: 'Даты', front: '1652 г.', back: 'Гибель Жангир-хана в бою с джунгарами' },
+      { id: 'c73', cat: 'Даты', front: '1877 г.', back: 'Ф. Рихтгофен ввёл термин «Великий шёлковый путь»' },
+      { id: 'c74', cat: 'Даты', front: '1893 г.', back: 'Датчанин В. Томсен расшифровал древнетюркскую рунику' },
+      { id: 'c75', cat: 'Даты', front: '1600–1602 гг.', back: 'Написание «Джами ат-таварих» Кадыргали Жалаири' },
+
+      // --- ДОБАВЛЕННЫЕ ТЕРМИНЫ И ПАМЯТНИКИ (c76–c110) ---
+      { id: 'c76', cat: 'Термины', front: 'Суяб и Минбулак', back: 'Зимняя и летняя ставки Западнотюркского каганата' },
+      { id: 'c77', cat: 'Термины', front: 'Сюбаши', back: 'Главнокомандующий войском у огузов' },
+      { id: 'c78', cat: 'Термины', front: 'Янгикент', back: 'Столица Огузского государства на Сырдарье' },
+      { id: 'c79', cat: 'Термины', front: 'Имакия и Карантия', back: 'Первая столица (на Иртыше) и вторая ставка (оз. Алаколь) кимаков' },
+      { id: 'c80', cat: 'Термины', front: '«Худуд аль-алам»', back: 'Источник X в., описывающий 25 городов и поселений карлуков' },
+      { id: 'c81', cat: 'Термины', front: 'Этноним «найман»', back: 'Переводится как «восемь» (секиз)' },
+      { id: 'c82', cat: 'Термины', front: 'Балыкты', back: 'Столица государства найманов на берегу р. Орхон' },
+      { id: 'c83', cat: 'Термины', front: 'Битобе (Хатун-балык)', back: 'Столица государства кереитов' },
+      { id: 'c84', cat: 'Термины', front: 'Этноним «жалаир»', back: 'Переводится с тюркского как «управлять»' },
+      { id: 'c85', cat: 'Термины', front: 'Гуз орда', back: 'Ставка Елюй Даши (столица каракитаев) близ Баласагуна' },
+      { id: 'c86', cat: 'Термины', front: 'Ель-борили', back: 'Правящий ханский род Кыпчакского ханства' },
+      { id: 'c87', cat: 'Термины', front: 'Жатаки', back: 'Обедневшие скотоводы, перешедшие к оседлому земледелию' },
+      { id: 'c88', cat: 'Термины', front: 'Цитадель, шахристан, рабад', back: 'Трёхчастная структура средневекового города' },
+      { id: 'c89', cat: 'Термины', front: '«Кутадгу билиг»', back: 'Труд Юсуфа Баласагуни («Знание, приносящее счастье»)' },
+      { id: 'c90', cat: 'Термины', front: '«Дивани лугат ат-тюрк»', back: 'Словарь тюркских наречий Махмуда Кашгари' },
+      { id: 'c91', cat: 'Термины', front: 'Ямы', back: 'Почтовые станции связи в Монгольской империи' },
+      { id: 'c92', cat: 'Термины', front: 'Тумен', back: 'Военное соединение из 10 000 воинов' },
+      { id: 'c93', cat: 'Термины', front: 'Сыгнак', back: 'Столица Белой Орды (Ак Орды) и левого крыла кыпчаков' },
+      { id: 'c94', cat: 'Термины', front: 'Узбекский улус', back: 'Второе название Белой Орды (Ак Орды)' },
+      { id: 'c95', cat: 'Термины', front: '«Расти ва русти»', back: 'Девиз Эмира Тимура («Справедливость и сила»)' },
+      { id: 'c96', cat: 'Термины', front: 'Сарайчик', back: 'Столица Ногайской Орды (основу составляли мангыты)' },
+      { id: 'c97', cat: 'Термины', front: 'Инджу', back: 'Наследственные земли Чингизидов («приданое»)' },
+      { id: 'c98', cat: 'Термины', front: 'Капшуыр', back: 'Налог с кочевников в размере 1% от поголовья скота' },
+      { id: 'c99', cat: 'Термины', front: '«Кодекс Куманикус»', back: 'Памятник кыпчакского языка (хранится в Венеции)' },
+      { id: 'c100', cat: 'Термины', front: '«Тарих-и-Рашиди»', back: 'Труд М. Х. Дулати с датой образования Казахского ханства' },
+      { id: 'c101', cat: 'Термины', front: 'Козыбасы', back: 'Местность в долинах Шу и Таласа (место провозглашения ханства)' },
+      { id: 'c102', cat: 'Термины', front: 'Ак суйек', back: 'Привилегированное сословие «белая кость» (торе и ходжи)' },
+      { id: 'c103', cat: 'Термины', front: 'Байулы, алимулы, жетыру', back: 'Три племенных объединения Младшего жуза' },
+      { id: 'c104', cat: 'Термины', front: 'Кузеу', back: 'Осеннее кочевье у казахов (с охотой с беркутами)' },
+      { id: 'c105', cat: 'Термины', front: 'Ура', back: 'Ямы для хранения зерна и защиты его от отсыревания' },
+      { id: 'c106', cat: 'Термины', front: 'Жоктау', back: 'Обрядовая песня-плач об умершем' },
+      { id: 'c107', cat: 'Термины', front: 'Аластау', back: 'Традиционный обряд очищения огнём' },
+      { id: 'c108', cat: 'Термины', front: 'Саукеле', back: 'Высокий свадебный головной убор (~70 см) с перьями филина' },
+      { id: 'c109', cat: 'Термины', front: 'Шокайна', back: 'Мужские сапоги с высокими каблуками и длинными голенищами' },
+      { id: 'c110', cat: 'Термины', front: '«Шынгыснаме»', back: 'Сочинение Утемиса Хаджи (XVI в.) о династии Джучи' },
+
+      // --- ДОБАВЛЕННЫЕ ПРАВИТЕЛИ И ЛИЧНОСТИ (c111–c140) ---
+      { id: 'c111', cat: 'Правители', front: 'Маниах', back: 'Согдийский посол тюрков в Византию в 568 году' },
+      { id: 'c112', cat: 'Правители', front: 'Тон-ябгу', back: 'Западнотюркский каган, союзник византийского императора Ираклия' },
+      { id: 'c113', cat: 'Правители', front: 'Бильге-каган и Культегин', back: 'Правитель и полководец Восточнотюркского каганата' },
+      { id: 'c114', cat: 'Правители', front: 'Учлик-каган', back: 'Основатель Тюргешского каганата (704 г.), разделил страну на 20 уделов' },
+      { id: 'c115', cat: 'Правители', front: 'Аль-Идриси', back: 'Арабский географ, описавший 16 городов кимаков' },
+      { id: 'c116', cat: 'Правители', front: 'Муса-хан', back: 'Караханидский правитель, объявивший ислам госрелигией в 960 г.' },
+      { id: 'c117', cat: 'Правители', front: 'Тогрул-хан (Торы)', back: 'Хан кереитов, при дворе которого воспитывался молодой Темучин' },
+      { id: 'c118', cat: 'Правители', front: 'Жамука', back: 'Вождь жалаиров, объявивший себя гурханом в 1201 г.' },
+      { id: 'c119', cat: 'Правители', front: 'Мукылай', back: 'Выдающийся полководец Чингисхана из племени жалаир' },
+      { id: 'c120', cat: 'Правители', front: 'Елюй Даши', back: 'Основатель государства каракитаев (ставка Гуз орда)' },
+      { id: 'c121', cat: 'Правители', front: 'Абу-Насыр аль-Фараби', back: 'Уроженец Отрара (Фараба), прозван «Вторым учителем»' },
+      { id: 'c122', cat: 'Правители', front: 'Каир-хан', back: 'Правитель Отрара во время «Отрарской катастрофы» 1218 г.' },
+      { id: 'c123', cat: 'Правители', front: 'Узбек-хан (1312–1342)', back: 'Хан Золотой Орды, утвердивший ислам госрелигией в 1312 г.' },
+      { id: 'c124', cat: 'Правители', front: 'Тохтамыш', back: 'Хан Золотой Орды, совершивший поход на Москву в 1382 г.' },
+      { id: 'c125', cat: 'Правители', front: 'Тоглук-Тимур', back: 'Первый хан Могулистана (с 1348 г., возведён эмиром Пуладчи)' },
+      { id: 'c126', cat: 'Правители', front: 'Ильяс-Ходжа', back: 'Правитель Могулистана, разгромивший Тимура в 1365 г.' },
+      { id: 'c127', cat: 'Правители', front: 'Есен-Буга', back: 'Хан Могулистана, выделивший земли Керею и Жаныбеку' },
+      { id: 'c128', cat: 'Правители', front: 'Мухаммед Шайбани', back: 'Внук Абулхаира; взял Самарканд (1500), погиб под Мервом (1510)' },
+      { id: 'c129', cat: 'Правители', front: 'Асан Кайгы', back: 'Первый жырау Казахского ханства' },
+      { id: 'c130', cat: 'Правители', front: 'Керей и Жаныбек', back: 'Основатели Казахского ханства (откочевали с 200 тыс. человек)' },
+      { id: 'c131', cat: 'Правители', front: 'Бурундук-хан (1474–1511)', back: 'Сын Керея; формально правил >30 лет, позже удалился в Самарканд' },
+      { id: 'c132', cat: 'Правители', front: 'Тахир-хан', back: 'Хан 20-х гг. XVI в. («злой, жестокий и подозрительный»)' },
+      { id: 'c133', cat: 'Правители', front: 'Шигай-хан (1580–1582)', back: 'Избран в 80 лет; воевал против Баба-султана в союзе с Абдаллахом II' },
+      { id: 'c134', cat: 'Правители', front: 'Тауекел-хан (1582–1598)', back: 'Имя означает «упование»; отправил посольство в Москву в 1594 г.' },
+      { id: 'c135', cat: 'Правители', front: 'Жалантос-батыр', back: 'Правитель Самарканда, пришедший с 20 тыс. войском в Орбулакской битве' },
+      { id: 'c136', cat: 'Правители', front: 'Толе-би', back: 'Великий бий Старшего жуза, правил в Ташкенте 12 лет' },
+      { id: 'c137', cat: 'Правители', front: 'Казыбек-би', back: 'Великий бий Среднего жуза («Каздауысты Казыбек»)' },
+      { id: 'c138', cat: 'Правители', front: 'Айтеке-би', back: 'Великий бий Младшего жуза, славился строгой справедливостью' },
+      { id: 'c139', cat: 'Правители', front: 'Кадыргали Жалаири', back: 'Автор «Джами ат-таварих» («Сборник летописей», 1600–1602 гг.)' },
+      { id: 'c140', cat: 'Правители', front: 'Абулгази Бахадур', back: 'Хан Хивы (1603–1664), автор труда «Шежире-и тюрк»' }
+    ];
+
+    // ========================================================================
+    // 4. СОСТОЯНИЕ И LOCALSTORAGE
+    // ========================================================================
+    const STORAGE_KEY = 'ent_history_kz_progress_v1';
+    let state = loadState();
+    let currentView = 'dashboard';
+    let currentEraFilter = 'all';
+    let selectedTopicId = 1;
+
+    // Состояние активного теста
+    let quizList = [];
+    let quizIndex = 0;
+    let quizAnswered = false;
+    let quizSessionCorrect = 0;
+
+    // Состояние карточек
+    let cardDeck = [...FLASHCARDS];
+    let cardIndex = 0;
+    let isCardFlipped = false;
+
+    function getDefaultState() {
+      return {
+        theme: 'dark',
+        learnedTopics: [],
+        correctCount: 0,
+        wrongCount: 0,
+        mistakes: [],
+        topicBestScores: {},
+        cardsKnown: [],
+        cardsRepeat: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        return { ...getDefaultState(), ...JSON.parse(raw) };
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Не удалось сохранить в localStorage');
+      }
+      updateBadgesAndHeader();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // ========================================================================
+    // 5. ТЕМА И НАВИГАЦИЯ
+    // ========================================================================
+    function applyTheme() {
+      if (state.theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    });
+
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebarOverlay');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+      }
+    }
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => toggleSidebar(true));
+
+    function switchView(view) {
+      currentView = view;
+      ['dashboard', 'notes', 'tests', 'cards', 'mistakes'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('dark:bg-slate-900', active);
+        btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('dark:text-indigo-400', active);
+        btn.classList.toggle('shadow-xs', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('dark:text-slate-300', !active);
+      });
+
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'notes') renderTopic(selectedTopicId);
+      if (view === 'tests' && quizList.length === 0) startQuiz();
+      if (view === 'cards') renderFlashcard(false);
+      if (view === 'mistakes') renderMistakes();
+    }
+
+    function updateBadgesAndHeader() {
+      const pct = Math.round((state.learnedTopics.length / TOPICS.length) * 100);
+      document.getElementById('headerProgressText').textContent = pct + '%';
+
+      const mCount = state.mistakes.length;
+      ['mistakesBadgeNav', 'mistakesBadgeMob'].forEach(id => {
+        const b = document.getElementById(id);
+        b.textContent = mCount;
+        b.classList.toggle('hidden', mCount === 0);
+      });
+    }
+
+    // ========================================================================
+    // 6. БОКОВОЕ МЕНЮ ТЕМ
+    // ========================================================================
+    function setEraFilter(era) {
+      currentEraFilter = era;
+      document.querySelectorAll('.era-filter').forEach(btn => {
+        const active = String(btn.dataset.era) === String(era);
+        btn.className = `era-filter px-2.5 py-1 rounded-lg whitespace-nowrap transition ${
+          active
+            ? 'bg-indigo-600 text-white'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }`;
+      });
+      renderSidebar();
+    }
+
+    function renderSidebar() {
+      const query = document.getElementById('topicSearch').value.trim().toLowerCase();
+      const container = document.getElementById('sidebarTopics');
+      container.innerHTML = '';
+
+      Object.values(ERAS).forEach(era => {
+        if (currentEraFilter !== 'all' && Number(currentEraFilter) !== era.id) return;
+
+        const filtered = TOPICS.filter(t => {
+          if (t.era !== era.id) return false;
+          if (!query) return true;
+          return t.title.toLowerCase().includes(query) ||
+                 (t.subtitle && t.subtitle.toLowerCase().includes(query)) ||
+                 (t.summary && t.summary.toLowerCase().includes(query));
+        });
+
+        if (filtered.length === 0) return;
+
+        const group = document.createElement('div');
+        group.className = 'space-y-1';
+        group.innerHTML = `<div class="px-2 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Эпоха ${era.id} • ${era.short}</div>`;
+
+        filtered.forEach(t => {
+          const isLearned = state.learnedTopics.includes(t.id);
+          const isSelected = selectedTopicId === t.id && currentView === 'notes';
+          const btn = document.createElement('button');
+          btn.className = `w-full text-left flex items-start gap-2 rounded-xl px-2.5 py-2 text-xs transition ${
+            isSelected
+              ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-300'
+          }`;
+          btn.innerHTML = `
+            <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] border ${
+              isLearned
+                ? 'bg-emerald-500 border-emerald-500 text-white'
+                : 'border-slate-300 dark:border-slate-600 text-transparent'
+            }">✓</span>
+            <span class="leading-snug">${t.id}. ${t.title}</span>
+          `;
+          btn.onclick = () => {
+            selectedTopicId = t.id;
+            switchView('notes');
+            renderSidebar();
+            toggleSidebar(false);
+          };
+          group.appendChild(btn);
+        });
+
+        container.appendChild(group);
+      });
+    }
+
+    // ========================================================================
+    // 7. ДАШБОРД И ЭКСПОРТ/ИМПОРТ
+    // ========================================================================
+    function renderDashboard() {
+      const total = TOPICS.length;
+      const learned = state.learnedTopics.length;
+      const pct = Math.round((learned / total) * 100);
+
+      document.getElementById('dashOverallPct').textContent = pct + '%';
+      document.getElementById('dashTopicsCount').textContent = `${learned} из ${total} тем изучено`;
+      document.getElementById('dashOverallBar').style.width = pct + '%';
+
+      document.getElementById('statCorrect').textContent = state.correctCount;
+      document.getElementById('statWrong').textContent = state.wrongCount;
+      const totalAns = state.correctCount + state.wrongCount;
+      document.getElementById('statAccuracy').textContent = totalAns ? Math.round((state.correctCount / totalAns) * 100) + '%' : '0%';
+      document.getElementById('statCardsKnown').textContent = `${state.cardsKnown.length} / ${FLASHCARDS.length}`;
+
+      const eraList = document.getElementById('eraProgressList');
+      eraList.innerHTML = '';
+      Object.values(ERAS).forEach(era => {
+        const eraTopics = TOPICS.filter(t => t.era === era.id);
+        const eraLearned = eraTopics.filter(t => state.learnedTopics.includes(t.id)).length;
+        const ePct = Math.round((eraLearned / eraTopics.length) * 100);
+
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">Эпоха ${era.id}</div>
+              <div class="text-xs font-semibold leading-snug">${era.title}</div>
+            </div>
+            <span class="text-sm font-extrabold shrink-0">${ePct}%</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div class="h-full rounded-full bg-indigo-500 transition-all duration-500" style="width: ${ePct}%"></div>
+          </div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">${eraLearned} из ${eraTopics.length} тем изучено</div>
+        `;
+        eraList.appendChild(card);
+      });
+    }
+
+    function exportProgress() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ent-history-kz-progress-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Прогресс экспортирован в JSON');
+    }
+
+    function importProgress(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = { ...getDefaultState(), ...parsed };
+          applyTheme();
+          saveState();
+          renderSidebar();
+          renderDashboard();
+          populateTopicTestSelect();
+          showToast('Прогресс успешно импортирован!');
+        } catch (err) {
+          showToast('Ошибка: некорректный JSON-файл');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmResetModal(show) {
+      const modal = document.getElementById('resetModal');
+      modal.classList.toggle('hidden', !show);
+      modal.classList.toggle('flex', show);
+    }
+
+    function resetAllProgress() {
+      const keepTheme = state.theme;
+      state = getDefaultState();
+      state.theme = keepTheme;
+      saveState();
+      confirmResetModal(false);
+      renderSidebar();
+      renderDashboard();
+      populateTopicTestSelect();
+      showToast('Прогресс сброшен');
+    }
+
+    // ========================================================================
+    // 8. ОТОБРАЖЕНИЕ КОНСПЕКТА ТЕМЫ (ИСПРАВЛЕНА СИНТАКСИЧЕСКАЯ ОШИБКА)
+    // ========================================================================
+    function toggleTopicLearned(id) {
+      const idx = state.learnedTopics.indexOf(id);
+      if (idx === -1) {
+        state.learnedTopics.push(id);
+        showToast('Тема отмечена как изученная ✓');
+      } else {
+        state.learnedTopics.splice(idx, 1);
+      }
+      saveState();
+      renderSidebar();
+      renderTopic(id);
+    }
+
+    function renderTopic(id) {
+      const t = TOPICS.find(x => x.id === id) || TOPICS[0];
+      selectedTopicId = t.id;
+      const isLearned = state.learnedTopics.includes(t.id);
+      const era = ERAS[t.era];
+
+      const prevTopic = TOPICS.find(x => x.id === t.id - 1);
+      const nextTopic = TOPICS.find(x => x.id === t.id + 1);
+
+      let html = `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-xs space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Эпоха ${era.id} • ${era.short} • Тема ${t.id}</div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${t.title}</h1>
+              ${t.subtitle ? `<p class="text-sm text-slate-500 dark:text-slate-400">${t.subtitle}</p>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="startTopicQuiz(${t.id})" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 text-xs font-bold transition shadow-xs">
+                <span>🎯 Тест по теме</span>
+              </button>
+              <button onclick="toggleTopicLearned(${t.id})" class="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+                isLearned
+                  ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
+                  : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+              }">
+                <span>${isLearned ? '✓ Изучено' : 'Отметить как изучено'}</span>
+              </button>
+            </div>
+          </div>
+      `;
+
+      if (t.summary) {
+        html += `<p class="text-sm sm:text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">${t.summary}</p>`;
+      }
+
+      if (t.persons && t.persons.length) {
+        html += `
+          <div class="space-y-2">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ключевые личности</h2>
+            <div class="flex flex-wrap gap-2">
+              ${t.persons.map(p => `<span class="rounded-xl bg-violet-50 dark:bg-violet-950/50 border border-violet-100 dark:border-violet-900/60 text-violet-700 dark:text-violet-300 px-3 py-1.5 text-xs font-medium">${p}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (t.terms && t.terms.length) {
+        html += `
+          <div class="space-y-2.5">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Термины и важные факты</h2>
+            <div class="grid gap-2 sm:grid-cols-2">
+              ${t.terms.map(([term, def]) => `
+                <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-white dark:bg-slate-900/60">
+                  <div class="text-xs font-bold text-slate-900 dark:text-white">${term}</div>
+                  <div class="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${def}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (t.table) {
+        html += `
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">
+                <tr>
+                  ${t.table.headers.map(h => `<th class="px-4 py-2.5 font-bold border-b border-slate-200 dark:border-slate-700">${h}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${t.table.rows.map(row => `
+                  <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    ${row.map(cell => `<td class="px-4 py-2.5 text-slate-700 dark:text-slate-300">${cell}</td>`).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      html += `
+          <div class="flex items-center justify-between pt-5 border-t border-slate-100 dark:border-slate-800 gap-2">
+            ${prevTopic ? `<button onclick="renderTopic(${prevTopic.id}); renderSidebar();" class="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold transition">← Тема ${prevTopic.id}</button>` : '<div></div>'}
+            ${nextTopic ? `<button onclick="renderTopic(${nextTopic.id}); renderSidebar();" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 text-xs font-semibold transition">Тема ${nextTopic.id} →</button>` : '<div></div>'}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('noteContent').innerHTML = html;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========================================================================
+    // 9. ИНТЕРАКТИВНЫЕ ТЕСТЫ (С ПЕРЕМЕШИВАНИЕМ FISHER-YATES)
+    // ========================================================================
+    function populateTopicTestSelect() {
+      const optgroup = document.getElementById('testTopicOptgroup');
+      if (!optgroup) return;
+      optgroup.innerHTML = TOPICS.map(t => {
+        const best = state.topicBestScores && state.topicBestScores[t.id];
+        const suffix = best ? ` (${best.pct}%)` : '';
+        return `<option value="topic:${t.id}">${t.id}. ${t.title}${suffix}</option>`;
+      }).join('');
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function prepareQuestion(q) {
+      const mapped = q.opts.map((text, idx) => ({ text, isCorrect: idx === q.a }));
+      const shuffled = shuffleArray(mapped);
+      return {
+        ...q,
+        opts: shuffled.map(x => x.text),
+        a: shuffled.findIndex(x => x.isCorrect)
+      };
+    }
+
+    function startTopicQuiz(topicId) {
+      populateTopicTestSelect();
+      document.getElementById('testFilterSelect').value = `topic:${topicId}`;
+      switchView('tests');
+      startQuiz();
+    }
+
+    function startQuiz() {
+      const filter = document.getElementById('testFilterSelect').value;
+      const badge = document.getElementById('quizBestResultBadge');
+      let pool = QUIZ_QUESTIONS;
+
+      if (filter === 'mistakes') {
+        pool = QUIZ_QUESTIONS.filter(q => state.mistakes.includes(q.id));
+        badge.classList.add('hidden');
+      } else if (filter.startsWith('era:')) {
+        const eraId = Number(filter.split(':')[1]);
+        pool = QUIZ_QUESTIONS.filter(q => q.era === eraId);
+        badge.classList.add('hidden');
+      } else if (filter.startsWith('topic:')) {
+        const tId = Number(filter.split(':')[1]);
+        pool = QUIZ_QUESTIONS.filter(q => q.topicId === tId);
+        const best = state.topicBestScores && state.topicBestScores[tId];
+        if (best) {
+          badge.textContent = `Лучший результат по этой теме: ${best.pct}% (${best.correct} из ${best.total})`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      quizList = shuffleArray(pool).map(prepareQuestion);
+      quizIndex = 0;
+      quizSessionCorrect = 0;
+      quizAnswered = false;
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const container = document.getElementById('quizContainer');
+      const bar = document.getElementById('quizProgressBar');
+
+      if (quizList.length === 0) {
+        bar.style.width = '0%';
+        container.innerHTML = `<div class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">В выбранном режиме пока нет вопросов.</div>`;
+        return;
+      }
+
+      if (quizIndex >= quizList.length) {
+        bar.style.width = '100%';
+        const pct = Math.round((quizSessionCorrect / quizList.length) * 100);
+        const filter = document.getElementById('testFilterSelect').value;
+        if (filter.startsWith('topic:')) {
+          const tId = Number(filter.split(':')[1]);
+          if (!state.topicBestScores) state.topicBestScores = {};
+          const prev = state.topicBestScores[tId];
+          if (!prev || pct >= prev.pct) {
+            state.topicBestScores[tId] = { pct, correct: quizSessionCorrect, total: quizList.length };
+            saveState();
+            populateTopicTestSelect();
+            document.getElementById('testFilterSelect').value = filter;
+          }
+        }
+        container.innerHTML = `
+          <div class="text-center py-8 space-y-4">
+            <div class="text-5xl font-black text-indigo-600 dark:text-indigo-400">${pct}%</div>
+            <div class="text-lg font-bold">Тест завершён!</div>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Правильно: ${quizSessionCorrect} из ${quizList.length}</p>
+            <div class="flex justify-center gap-2 pt-2">
+              <button onclick="startQuiz()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-xs font-semibold">Пройти ещё раз</button>
+              <button onclick="switchView('mistakes')" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-5 py-2.5 text-xs font-semibold">Мои ошибки (${state.mistakes.length})</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const q = quizList[quizIndex];
+      bar.style.width = `${Math.round((quizIndex / quizList.length) * 100)}%`;
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <span>Вопрос ${quizIndex + 1} из ${quizList.length}</span>
+            <span>Тема ${q.topicId} • Эпоха ${q.era}</span>
+          </div>
+          <h3 class="text-base sm:text-lg font-bold leading-snug">${q.q}</h3>
+          <div class="grid gap-2.5">
+            ${q.opts.map((opt, idx) => `
+              <button id="qopt-${idx}" onclick="answerQuiz(${idx})" class="w-full text-left rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-3">
+                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">${['A', 'B', 'C', 'D'][idx]}</span>
+                <span>${opt}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div id="quizFeedback" class="hidden rounded-xl p-4 text-xs sm:text-sm"></div>
+          <div id="quizNextWrap" class="hidden flex justify-end">
+            <button onclick="quizIndex++; quizAnswered = false; renderQuizQuestion();" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-xs font-semibold">Следующий вопрос →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function answerQuiz(idx) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const q = quizList[quizIndex];
+      const correct = idx === q.a;
+
+      const feedback = document.getElementById('quizFeedback');
+      feedback.classList.remove('hidden');
+
+      q.opts.forEach((_, i) => {
+        const btn = document.getElementById('qopt-' + i);
+        btn.disabled = true;
+        if (i === q.a) {
+          btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50', 'text-emerald-800', 'dark:text-emerald-200');
+        } else if (i === idx && !correct) {
+          btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50', 'text-rose-800', 'dark:text-rose-200');
+        }
+      });
+
+      if (correct) {
+        quizSessionCorrect++;
+        state.correctCount++;
+        feedback.className = 'rounded-xl p-4 text-xs sm:text-sm bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-900';
+        feedback.innerHTML = `<strong>Верно!</strong> ${q.exp}`;
+      } else {
+        state.wrongCount++;
+        if (!state.mistakes.includes(q.id)) state.mistakes.push(q.id);
+        feedback.className = 'rounded-xl p-4 text-xs sm:text-sm bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-900';
+        feedback.innerHTML = `<strong>Неверно.</strong> ${q.exp} <div class="mt-1 opacity-80">Вопрос добавлен в раздел «Мои ошибки».</div>`;
+      }
+
+      saveState();
+      document.getElementById('quizNextWrap').classList.remove('hidden');
+    }
+
+    // ========================================================================
+    // 10. ФЛЕШ-КАРТЫ
+    // ========================================================================
+    function getFilteredDeck() {
+      const cat = document.getElementById('cardCategoryFilter').value;
+      if (cat === 'all') return FLASHCARDS;
+      if (cat === 'repeat') return FLASHCARDS.filter(c => state.cardsRepeat.includes(c.id));
+      return FLASHCARDS.filter(c => c.cat === cat);
+    }
+
+    function shuffleFlashcards() {
+      cardDeck = [...getFilteredDeck()].sort(() => Math.random() - 0.5);
+      cardIndex = 0;
+      isCardFlipped = false;
+      renderFlashcard(false);
+    }
+
+    function renderFlashcard(resetIndex) {
+      cardDeck = getFilteredDeck();
+      if (resetIndex) cardIndex = 0;
+      const stage = document.getElementById('flashcardStage');
+
+      if (cardDeck.length === 0) {
+        stage.innerHTML = `<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500">В этой категории пока нет карточек.</div>`;
+        return;
+      }
+
+      if (cardIndex >= cardDeck.length) cardIndex = 0;
+      const c = cardDeck[cardIndex];
+      isCardFlipped = false;
+
+      stage.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <span>Карточка ${cardIndex + 1} из ${cardDeck.length}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">${c.cat}</span>
+          </div>
+
+          <div class="perspective-1000 cursor-pointer select-none" onclick="flipCard()">
+            <div id="flashcardInner" class="relative h-64 sm:h-72 w-full transform-style-3d">
+              <!-- Лицевая сторона -->
+              <div class="absolute inset-0 backface-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <div class="text-2xl sm:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">${c.front}</div>
+                <div class="mt-4 text-xs text-slate-400">Нажми, чтобы увидеть ответ</div>
+              </div>
+              <!-- Обратная сторона -->
+              <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <div class="text-base sm:text-lg font-semibold leading-relaxed">${c.back}</div>
+                <div class="mt-4 text-xs text-indigo-100 opacity-80">${c.front}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-center gap-3 pt-2">
+            <button onclick="markCard('${c.id}', false)" class="flex-1 max-w-[160px] rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 py-2.5 text-xs font-bold transition">↻ Повторить</button>
+            <button onclick="markCard('${c.id}', true)" class="flex-1 max-w-[160px] rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white py-2.5 text-xs font-bold transition">✓ Знаю</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function flipCard() {
+      isCardFlipped = !isCardFlipped;
+      const inner = document.getElementById('flashcardInner');
+      if (inner) inner.classList.toggle('rotate-y-180', isCardFlipped);
+    }
+
+    function markCard(id, known) {
+      state.cardsKnown = state.cardsKnown.filter(x => x !== id);
+      state.cardsRepeat = state.cardsRepeat.filter(x => x !== id);
+      if (known) state.cardsKnown.push(id);
+      else state.cardsRepeat.push(id);
+      saveState();
+      cardIndex = (cardIndex + 1) % cardDeck.length;
+      renderFlashcard(false);
+    }
+
+    // ========================================================================
+    // 11. РАБОТА НАД ОШИБКАМИ
+    // ========================================================================
+    function renderMistakes() {
+      const container = document.getElementById('mistakesContainer');
+      if (state.mistakes.length === 0) {
+        container.innerHTML = `<div class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">Ошибок пока нет — отличная работа!</div>`;
+        return;
+      }
+
+      container.innerHTML = state.mistakes.map(qid => {
+        const q = QUIZ_QUESTIONS.find(x => x.id === qid);
+        if (!q) return '';
+        return `
+          <div class="mb-4 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-slate-50/60 dark:bg-slate-800/30">
+            <div class="text-sm font-bold">${q.q}</div>
+            <div class="grid gap-2 sm:grid-cols-2">
+              ${q.opts.map((opt, idx) => `
+                <button onclick="retryMistake(${q.id}, ${idx}, this)" class="text-left rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium hover:border-indigo-400 transition">
+                  ${['A', 'B', 'C', 'D'][idx]}. ${opt}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function retryMistake(qid, chosenIdx) {
+      const q = QUIZ_QUESTIONS.find(x => x.id === qid);
+      if (chosenIdx === q.a) {
+        state.mistakes = state.mistakes.filter(id => id !== qid);
+        state.correctCount++;
+        saveState();
+        renderMistakes();
+        showToast('Правильно! Ошибка удалена ✓');
+      } else {
+        showToast('Попробуй ещё раз — подсказка: ' + q.exp);
+      }
+    }
+
+    function clearMistakes() {
+      state.mistakes = [];
+      saveState();
+      renderMistakes();
+      showToast('Список ошибок очищен');
+    }
+
+    // Инициализация
+    applyTheme();
+    updateBadgesAndHeader();
+    populateTopicTestSelect();
+    renderSidebar();
+    switchView('dashboard');
+  </script>
+</body>
+</html>
