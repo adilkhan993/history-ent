@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ЕНТ • История Казахстана — Конспекты, Тесты и Карточки</title>
+  <!-- Подключение Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Шрифт Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Анимации и 3D переворот для флеш-карт */
+    .perspective-1000 { perspective: 1000px; }
+    .transform-style-3d { transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+
+    /* Тонкий скроллбар для бокового меню */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.65); }
+
+    /* Плавное появление */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+
+  <!-- Тост-уведомление (вместо alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-3 text-sm font-medium shadow-xl border border-slate-700/40 dark:border-slate-200 animate-fade-in"></div>
+
+  <!-- Мобильная верхняя панель -->
+  <header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md px-4 py-3 lg:px-6">
+    <div class="flex items-center gap-3">
+      <button id="mobileMenuBtn" class="lg:hidden rounded-lg p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Открыть меню">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('dashboard')">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-extrabold shadow-sm">
+          ҚТ
+        </div>
+        <div class="leading-tight">
+          <div class="text-sm sm:text-base font-bold tracking-tight">История Казахстана • ЕНТ</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">46 тем • 50 тестов • 40 карточек</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Навигация по режимам (десктоп) -->
+    <nav class="hidden md:flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 p-1 text-xs font-semibold">
+      <button data-nav="dashboard" onclick="switchView('dashboard')" class="nav-tab px-3 py-1.5 rounded-lg transition">Дашборд</button>
+      <button data-nav="notes" onclick="switchView('notes')" class="nav-tab px-3 py-1.5 rounded-lg transition">Конспекты</button>
+      <button data-nav="tests" onclick="switchView('tests')" class="nav-tab px-3 py-1.5 rounded-lg transition">Тесты</button>
+      <button data-nav="cards" onclick="switchView('cards')" class="nav-tab px-3 py-1.5 rounded-lg transition">Карточки</button>
+      <button data-nav="mistakes" onclick="switchView('mistakes')" class="nav-tab px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+        Ошибки
+        <span id="mistakesBadgeNav" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white">0</span>
+      </button>
+    </nav>
+
+    <!-- Действия справа -->
+    <div class="flex items-center gap-2">
+      <div class="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-full">
+        <span>Изучено:</span>
+        <span id="headerProgressText" class="font-bold text-indigo-600 dark:text-indigo-400">0%</span>
+      </div>
+      <button id="themeToggle" class="rounded-xl p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Сменить тему">
+        <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9H21M3 12h1m15.36 6.36l-.7-.7M6.34 6.34l-.7-.7m12.72 0l-.7.7M6.34 17.66l-.7.7M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+        </svg>
+        <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Мобильная нижняя/выпадающая навигация -->
+  <div class="md:hidden sticky top-[61px] z-20 flex overflow-x-auto gap-1.5 bg-white/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-semibold">
+    <button data-nav="dashboard" onclick="switchView('dashboard')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg">Дашборд</button>
+    <button data-nav="notes" onclick="switchView('notes')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg">Конспекты</button>
+    <button data-nav="tests" onclick="switchView('tests')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg">Тесты</button>
+    <button data-nav="cards" onclick="switchView('cards')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg">Карточки</button>
+    <button data-nav="mistakes" onclick="switchView('mistakes')" class="nav-tab whitespace-nowrap px-3 py-1.5 rounded-lg flex items-center gap-1">
+      Ошибки <span id="mistakesBadgeMob" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white">0</span>
+    </button>
+  </div>
+
+  <!-- Основной контейнер -->
+  <div class="max-w-[1440px] mx-auto flex relative">
+
+    <!-- Затемнение для мобильного меню тем -->
+    <div id="sidebarOverlay" class="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs hidden lg:hidden" onclick="toggleSidebar(false)"></div>
+
+    <!-- Боковая панель со списком всех тем -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 lg:top-[61px] left-0 z-40 h-screen lg:h-[calc(100vh-61px)] w-80 max-w-[85vw] shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Темы курса (46)</span>
+          <button onclick="toggleSidebar(false)" class="lg:hidden p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        <div class="relative">
+          <svg class="w-4 h-4 absolute left-3 top-2.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+          </svg>
+          <input id="topicSearch" type="text" placeholder="Поиск темы, хана, термина..." class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 pl-9 pr-3 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-500 transition" oninput="renderSidebar()" />
+        </div>
+        <div class="flex gap-1 overflow-x-auto pb-0.5 text-[11px] font-medium">
+          <button onclick="setEraFilter('all')" data-era="all" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-indigo-600 text-white">Все</button>
+          <button onclick="setEraFilter(1)" data-era="1" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">VI–XIII</button>
+          <button onclick="setEraFilter(2)" data-era="2" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">XIII–XV</button>
+          <button onclick="setEraFilter(3)" data-era="3" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Ханы</button>
+          <button onclick="setEraFilter(4)" data-era="4" class="era-filter px-2.5 py-1 rounded-lg whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Общество</button>
+        </div>
+      </div>
+
+      <!-- Список тем -->
+      <div id="sidebarTopics" class="flex-1 overflow-y-auto p-2.5 space-y-3"></div>
+    </aside>
+
+    <!-- Рабочая область -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto w-full">
+
+      <!-- 1. ДАШБОРД / ПРОГРЕСС -->
+      <section id="view-dashboard" class="space-y-6 animate-fade-in">
+        <div class="rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-purple-700 p-6 sm:p-8 text-white shadow-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+                <span>🎯 Подготовка к ЕНТ</span>
+                <span class="opacity-70">•</span>
+                <span>Автосохранение включено</span>
+              </div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Твой прогресс по Истории Казахстана</h1>
+              <p class="text-indigo-100 text-sm max-w-xl">46 структурированных тем с датами, таблицами и терминами, 50 тестовых вопросов формата ЕНТ, 40 флеш-карт и работа над ошибками.</p>
+            </div>
+            <div class="flex flex-col items-start sm:items-end shrink-0">
+              <span class="text-4xl sm:text-5xl font-black" id="dashOverallPct">0%</span>
+              <span class="text-xs text-indigo-100" id="dashTopicsCount">0 из 46 тем изучено</span>
+            </div>
+          </div>
+          <div class="mt-5 h-2.5 w-full rounded-full bg-white/20 overflow-hidden">
+            <div id="dashOverallBar" class="h-full rounded-full bg-white transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Быстрые метрики -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Правильных ответов</div>
+            <div id="statCorrect" class="mt-1 text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Ошибок в тестах</div>
+            <div id="statWrong" class="mt-1 text-2xl font-extrabold text-rose-600 dark:text-rose-400">0</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Точность</div>
+            <div id="statAccuracy" class="mt-1 text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">0%</div>
+          </div>
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Карточек «Знаю»</div>
+            <div id="statCardsKnown" class="mt-1 text-2xl font-extrabold text-amber-600 dark:text-amber-400">0 / 40</div>
+          </div>
+        </div>
+
+        <!-- Прогресс по 4 эпохам -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+          <h2 class="text-base font-bold">Прогресс по эпохам</h2>
+          <div id="eraProgressList" class="grid gap-4 sm:grid-cols-2"></div>
+        </div>
+
+        <!-- Управление данными (JSON Export / Import / Reset) -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold">Синхронизация и бэкап прогресса</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Данные сохраняются в браузере (localStorage). Экспортируй JSON, чтобы перенести прогресс между телефоном и ПК.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="exportProgress()" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 text-xs font-semibold transition">
+                <span>⬇</span> Экспорт прогресса (JSON)
+              </button>
+              <label class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 px-3.5 py-2 text-xs font-semibold cursor-pointer transition">
+                <span>⬆</span> Импорт прогресса (JSON)
+                <input id="importFileInput" type="file" accept=".json" class="hidden" onchange="importProgress(event)" />
+              </label>
+              <button onclick="confirmResetModal(true)" class="inline-flex items-center gap-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 px-3.5 py-2 text-xs font-semibold transition">
+                Сбросить прогресс
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. КОНСПЕКТЫ ПО ТЕМАМ -->
+      <section id="view-notes" class="hidden space-y-5 animate-fade-in">
+        <div id="noteContent"></div>
+      </section>
+
+      <!-- 3. ИНТЕРАКТИВНЫЕ ТЕСТЫ -->
+      <section id="view-tests" class="hidden space-y-5 animate-fade-in">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold">Тестирование формата ЕНТ</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Выбери эпоху или общий микс. Все ошибки автоматически попадают в раздел «Мои ошибки».</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <select id="testFilterSelect" class="rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all">Все эпохи (Микс)</option>
+                <option value="1">Эпоха 1: VI–XIII вв.</option>
+                <option value="2">Эпоха 2: XIII–XV вв.</option>
+                <option value="3">Эпоха 3: Ханы и образование</option>
+                <option value="4">Эпоха 4: Общество и культура</option>
+              </select>
+              <button onclick="startQuiz()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-xs font-semibold transition">
+                Начать заново
+              </button>
+            </div>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div id="quizProgressBar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="quizContainer" class="pt-2"></div>
+        </div>
+      </section>
+
+      <!-- 4. ФЛЕШ-КАРТЫ -->
+      <section id="view-cards" class="hidden space-y-5 animate-fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold">Флеш-карты (Даты, Термины, Правители)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Нажми на карточку, чтобы перевернуть её и проверить себя.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="cardCategoryFilter" onchange="renderFlashcard(true)" class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-semibold outline-none">
+              <option value="all">Все категории (40)</option>
+              <option value="Даты">Даты</option>
+              <option value="Термины">Термины</option>
+              <option value="Правители">Правители</option>
+              <option value="repeat">Только «Повторить»</option>
+            </select>
+            <button onclick="shuffleFlashcards()" class="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3 py-2 text-xs font-semibold transition">
+              Перемешать
+            </button>
+          </div>
+        </div>
+
+        <div id="flashcardStage" class="max-w-xl mx-auto pt-2"></div>
+      </section>
+
+      <!-- 5. МОИ ОШИБКИ -->
+      <section id="view-mistakes" class="hidden space-y-5 animate-fade-in">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-xl font-bold">Работа над ошибками</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Ответь правильно, чтобы автоматически убрать вопрос из списка ошибок.</p>
+            </div>
+            <button onclick="clearMistakes()" class="rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold transition">
+              Очистить список
+            </button>
+          </div>
+          <div id="mistakesContainer"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Модальное окно подтверждения сброса (вместо confirm) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4">
+      <h3 class="text-lg font-bold">Сбросить весь прогресс?</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Все отмеченные темы, статистика тестов, список ошибок и статус флеш-карт будут удалены без возможности восстановления.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="confirmResetModal(false)" class="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-4 py-2 text-xs font-semibold transition">Отмена</button>
+        <button onclick="resetAllProgress()" class="rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-semibold transition">Да, сбросить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // 1. БАЗА ДАННЫХ ЭПОХ И ВСЕХ 46 ТЕМ (СТРОГО РАЗДЕЛЬНО)
+    // ========================================================================
+    const ERAS = {
+      1: { id: 1, title: 'Раннее и развитое средневековье (VI–XIII вв.)', short: 'VI–XIII вв.' },
+      2: { id: 2, title: 'Монгольская империя и послемонгольские государства (XIII — сер. XV в.)', short: 'XIII–XV вв.' },
+      3: { id: 3, title: 'Образование Казахского ханства и отдельные биографии ханов (XV–XVIII вв.)', short: 'Ханы (XV–XVIII вв.)' },
+      4: { id: 4, title: 'Общество, законы, экономика и культура Казахского ханства (XV–XVII вв.)', short: 'Общество и культура' }
+    };
+
+    const TOPICS = [
+      // ---------------- ЭПОХА 1 ----------------
+      {
+        id: 1, era: 1,
+        title: 'Развитие государственности (III в. до н. э. — XV в. н. э.)',
+        subtitle: 'Общая схема преемственности государств на территории Казахстана',
+        summary: 'Государственность на территории Казахстана прошла непрерывный путь от ранних кочевых объединений (уйсуны, кангюи, гунны, сарматы) через тюркские каганаты к Монгольской империи и Казахскому ханству.',
+        dates: [
+          ['III в. до н. э. — V в. н. э.', 'Государства уйсунов и кангюев'],
+          ['III в. до н. э. — IV в. н. э.', 'Государство гуннов'],
+          ['VIII в. до н. э. — V в. н. э.', 'Сарматы'],
+          ['VI–IX вв.', 'Тюркский, Западнотюркский, Восточнотюркский, Тюргешский, Карлукский каганаты'],
+          ['IX–XIII вв.', 'Огузы, Кимаки, Караханиды, Каракитаи, Кыпчаки, Найманы, Кереи, Жалаиры'],
+          ['XIII в.', 'Империя Чингисхана и образование улусов']
+        ],
+        persons: ['Уйсуны', 'Кангюи', 'Гунны', 'Сарматы', 'Тюрки', 'Чингисхан'],
+        table: {
+          headers: ['Этап', 'Государства'],
+          rows: [
+            ['Древность', 'Уйсуны, кангюи, гунны, сарматы'],
+            ['Раннее средневековье', 'Тюркский (552–603), Западнотюркский (603–704), Восточнотюркский (682–744), Тюргешский (704–756), Карлукский (756–940) каганаты'],
+            ['Развитое средневековье', 'Огузы, кимаки, Караханиды (942–1212), каракитаи (1125–1212), кыпчаки, найманы, кереи, жалаиры'],
+            ['XIII век', 'Империя Чингисхана']
+          ]
+        }
+      },
+      {
+        id: 2, era: 1,
+        title: 'Тюркский каганат (552–603 гг.)',
+        subtitle: 'Первая крупная тюркская держава Евразии — Тюркский эль',
+        summary: 'Основан Бумыном после победы над жужанями. Контролировал ключевые участки Великого шёлкового пути от Китая до Персии и Византии.',
+        dates: [
+          ['542 г.', 'Первое упоминание о тюрках в китайских источниках'],
+          ['552 г.', 'Разгром жужаней, Бумын провозглашён каганом — образование Тюркского эля'],
+          ['553–572 гг.', 'Правление Мукан-кагана (окончательный разгром жужаней)'],
+          ['568 г.', 'Посольство Маниаха в Византию, военный союз против Персии'],
+          ['Конец 80-х гг. VI в.', 'Разгром эфталитов в союзе с Персией; Персия платит дань 40 тыс. золотых монет'],
+          ['603 г.', 'Официальный раскол на Западнотюркский и Восточнотюркский каганаты']
+        ],
+        persons: ['Бумын (основатель)', 'Мукан-каган (расцвет)', 'Истеми (правитель запада)', 'Маниах (согдийский посол)'],
+        terms: [
+          ['Тюрк', 'В переводе — «крепкий, сильный» (отношение к роду ашина)'],
+          ['Теле', 'Общее название значительной части тюркских племён'],
+          ['Жужани', 'Кочевые племена, которым тюрки первоначально платили дань железом']
+        ],
+        table: {
+          headers: ['Титул / Группа', 'Функции'],
+          rows: [
+            ['Каган', 'Верховный правитель с абсолютной наследственной властью'],
+            ['Ябгу, шад, елтебер', 'Знать из рода кагана; военное и гражданское управление'],
+            ['Беги', 'Аристократы, контролировавшие простой народ'],
+            ['Будуны (кара-будун)', 'Рядовой состав населения']
+          ]
+        }
+      },
+      {
+        id: 3, era: 1,
+        title: 'Западнотюркский каганат (603–704 гг.)',
+        subtitle: '«Десятистрельный племенной союз» (он ок будун)',
+        summary: 'Занимал земли от Семиречья (ядро каганата) до Чёрного моря. Зимняя ставка — Суяб (Ак-Бешим), летняя — Минбулак близ Испиджаба.',
+        dates: [
+          ['576 г.', 'Приход к власти сына Истеми — Тардуша (Дато), обособление запада'],
+          ['Первая половина VII в.', 'Расцвет при каганах Шегу и Тон-ябгу'],
+          ['656 г.', 'Обособление волжских булгар, хазар и кимаков']
+        ],
+        persons: ['Тардуш (Дато)', 'Шегу', 'Тон-ябгу (отправил тудунов; корона от византийского императора Ираклия)'],
+        terms: [
+          ['Он ок будун', '«Десятистрельный племенной союз» (5 племён нушеби и 5 дулу). Каждая «стрела» выставляла тумен (10 тыс. воинов)'],
+          ['Тудуны', 'Наместники кагана, контролировавшие сбор дани в подвластных землях']
+        ],
+        table: {
+          headers: ['Титул / Сословие', 'Роль в каганате'],
+          rows: [
+            ['Каган', 'Верховный владыка, военачальник и собственник земли'],
+            ['Ябгу, шад, елтебер', 'Высшие титулы из рода кагана'],
+            ['Буруки и тарханы', 'Исполняли судебные функции'],
+            ['Кара-будуны', 'Простые общинники-скотоводы'],
+            ['Таты', 'Оседлое население Жетысу, завоёванное тюрками']
+          ]
+        }
+      },
+      {
+        id: 4, era: 1,
+        title: 'Восточнотюркский каганат (682–744 гг.)',
+        subtitle: 'Возрождение династии Ашина на территории Монголии',
+        summary: 'Воссоздан после войн с Китаем в 682 г. Высшего могущества достиг при братьях Бильге-кагане и полководце Культегине.',
+        dates: [
+          ['682 г.', 'Воссоздание Восточнотюркского каганата после войн с Китаем'],
+          ['716 г.', 'Приход к власти Бильге-кагана; мир с Китаем (император прислал 100 тыс. тюков шёлка)'],
+          ['731 г.', 'Смерть полководца Культегина'],
+          ['744 г.', 'Сокрушён объединёнными силами уйгуров и карлуков. Конец династии Ашина']
+        ],
+        persons: ['Бильге-каган', 'Культегин (брат и полководец)', 'Тоньюкок (советник)']
+      },
+      {
+        id: 5, era: 1,
+        title: 'Тюргешский каганат (704–756 гг.)',
+        subtitle: 'Борьба за независимость Семиречья против арабов, Китая и восточных тюрков',
+        summary: 'Основан Учлик-каганом, разделившим государство на 20 уделов. Ставки: большая — Суяб, малая — Кунгут (на р. Или). Племена делились на сары (шуйские) и кара (илийские) тюргешей.',
+        dates: [
+          ['704 г.', 'Учлик-каган положил начало династии тюргешей'],
+          ['706–715 гг.', 'Правление Сакала, сына Учлика'],
+          ['715–738 гг.', 'Правление Сулу-кагана (ставка — Тараз, прозвище «Абу Музахим» — Бодливый)'],
+          ['746 г.', 'Переселение части карлуков из Алтая в Жетысу'],
+          ['748 г.', 'Китайские войска захватили и разрушили Суяб'],
+          ['751 г.', 'Атлахская битва (близ Тараза): арабы и карлуки разгромили Китай'],
+          ['756 г.', 'Падение Тюргешского каганата']
+        ],
+        persons: ['Учлик-каган', 'Сакал', 'Сулу-каган («Абу Музахим»)', 'Жыпыр (последний каган)']
+      },
+      {
+        id: 6, era: 1,
+        title: 'Согдийцы в Жетысу (VII–VIII вв.)',
+        subtitle: 'Влияние согдийской культуры, торговли и земледелия на Семиречье',
+        summary: 'Переселение согдийцев сыграло важную роль в развитии городов, земледелия и торговли на Великом шёлковом пути.',
+        terms: [
+          ['Причина 1 (торговля)', 'По мнению академика В. Бартольда — расширение торговых связей'],
+          ['Причина 2 (классовая борьба)', 'Социальные конфликты в самом Согде'],
+          ['Причина 3 (политика)', 'Арабское нашествие в Среднюю Азию'],
+          ['Цитата Махмуда Кашгари', '«В городах Баласагуне, Таразе жители говорили на согдийском и тюркском языках»']
+        ]
+      },
+      {
+        id: 7, era: 1,
+        title: 'Карлукский каганат (756–940 гг.)',
+        subtitle: 'Государство на территории от Джунгарского Алатау до Сырдарьи',
+        summary: 'Столица — г. Суяб. Ведущее племя — булак. Правитель изначально носил титул джабгу, а после разгрома Уйгурского каганата в 840 г. принял титул кагана.',
+        dates: [
+          ['744 г.', 'Карлуки совместно с уйгурами разгромили Восточнотюркский каганат'],
+          ['746 г.', 'Переселение карлуков в Жетысу'],
+          ['756 г.', 'Установление господства карлуков в Жетысу (столица Суяб)'],
+          ['840 г.', 'Карлуки совместно с кыргызами разгромили Уйгурский каганат; джабгу принял титул кагана'],
+          ['Конец IX в.', 'Саманиды захватили Испиджаб и Тараз; распространение ислама'],
+          ['940 г.', 'Тюрки Кашгара захватили Баласагун — падение Карлукского каганата']
+        ],
+        terms: [
+          ['Булак', 'Ведущее племя карлукского союза'],
+          ['Яланкуги', 'Рабы, упоминаемые в источниках'],
+          ['«Худуд аль-алам»', 'Источник X в., насчитывающий в стране карлуков 25 городов и поселений']
+        ]
+      },
+      {
+        id: 8, era: 1,
+        title: 'Огузское государство (IX — сер. XI в.)',
+        subtitle: 'Государство в Западном Казахстане и Приаралье',
+        summary: 'Столица — г. Янгикент (на Сырдарье), зимняя резиденция — Старая Гузия. Союз включал 24 племени, делившихся на 2 фратрии: бузуки (12) и учуки (12).',
+        dates: [
+          ['965 г.', 'Военный союз огузов с Киевской Русью (князь Святослав) против Хазарского каганата'],
+          ['985 г.', 'Союз с князем Владимиром против Волжской Булгарии'],
+          ['1041 г.', 'Шахмалик захватил Хорезм (последнее усиление огузов)'],
+          ['Середина XI в.', 'Вытеснены кыпчаками к границам Европы и в Малую Азию']
+        ],
+        table: {
+          headers: ['Титул', 'Функция'],
+          rows: [
+            ['Джабгу', 'Верховный правитель (власть передавалась по наследству)'],
+            ['Инал', 'Наследник престола'],
+            ['Атабек', 'Воспитатель и наставник инала'],
+            ['Сюбаши', 'Главный военачальник армии'],
+            ['Коль еркины', 'Советники джабгу']
+          ]
+        }
+      },
+      {
+        id: 9, era: 1,
+        title: 'Кимакский каганат (конец IX — нач. XI в.)',
+        subtitle: 'Могущественный союз семи племён в Северо-Восточном Казахстане',
+        summary: 'Столица — г. Имакия (на р. Иртыш), вторая ставка — г. Карантия (на оз. Алаколь). Включал 7 племён, крупнейшее из которых — кыпчаки.',
+        dates: [
+          ['656 г.', 'Начало обособления кимаков после распада Западнотюркского каганата'],
+          ['После 840 г.', 'Правитель кимаков принял титул кагана (ранее — шад-тутук)'],
+          ['Начало XI в.', 'Ослабление и распад каганата из-за усобиц и возвышения кыпчаков']
+        ],
+        terms: [
+          ['Аль-Идриси', 'Арабский географ, описавший 16 городов кимаков'],
+          ['Культ Тенгри', 'Основное верование кимаков наряду с культом предков']
+        ]
+      },
+      {
+        id: 10, era: 1,
+        title: 'Государство Караханидов (942–1212 гг.)',
+        subtitle: 'Первое раннефеодальное государство с исламом как госрелигией',
+        summary: 'Основано Сатук Богра-ханом. Племена: чигили, ягма, карлуки. В XI–XII вв. делилось на Восточное (Орда/Баласагун, позднее Кашгар) и Западное (Узгенд, позднее Самарканд) ханства.',
+        dates: [
+          ['942–955 гг.', 'Правление основателя Сатук Богра-хана'],
+          ['960 г.', 'Муса-хан впервые в истории Казахстана объявил ислам государственной религией (столица — Кашгар)'],
+          ['999 г.', 'Караханиды захватили Бухару и подчинили Мавераннахр'],
+          ['1141 г.', 'Катванская битва: поражение от каракитаев'],
+          ['Начало XIII в.', 'Восточную часть захватили найманы Кучлука'],
+          ['1212 г.', 'Западную часть покорил хорезмшах Мухаммед']
+        ],
+        table: {
+          headers: ['Форма землевладения', 'Характеристика'],
+          rows: [
+            ['Икта (иктадар)', 'Земельный надел, даваемый ханом за службу с правом сбора налогов'],
+            ['Вакуф', 'Земли мусульманских религиозных учреждений (не облагались налогами)'],
+            ['Мильк', 'Частная собственность на землю'],
+            ['Коммендация', 'Передача крестьянином своей земли в собственность богатого феодала ради защиты']
+          ]
+        },
+        terms: [
+          ['Иерархия', 'Хакан → тегины (сыновья) → илик ханы → беки → нукеры (дружинники) и везиры'],
+          ['Архитектура', 'Мавзолеи Айша-Биби, Карахан-хана (Тараз) и Бабаджа-Хатун (16-рёберный купол)']
+        ]
+      },
+      {
+        id: 11, era: 1,
+        title: 'Найманы',
+        subtitle: 'Государство «восьми племён» в Западной Монголии и Восточном Казахстане',
+        summary: 'Этноним «найман» переводится как «восемь» (Секиз). Территория: между реками Орхон и Иртыш. Столица — г. Балыкты (на берегу Орхона). В 1007 г. приняли христианство несторианского толка.',
+        dates: [
+          ['VIII в.', 'Сформировалось племенное объединение найманов'],
+          ['1007 г.', 'Принятие христианства (несторианства)'],
+          ['1160–1203 гг.', 'Правление Наркеш Даяна и Инанч-бильге'],
+          ['1201 г.', 'Курултай с меркитами и кыргызами против Темучина — поражение'],
+          ['1204 г.', 'Окончательный разгром монголами; Кучлук-хан ушёл в Семиречье']
+        ],
+        persons: ['Наркеш Даян', 'Инанч-бильге', 'Буйрык и Даян-хан', 'Кучлук-хан']
+      },
+      {
+        id: 12, era: 1,
+        title: 'Кереи (Кереиты)',
+        subtitle: 'Государство по рекам Орхон и Хуанхэ',
+        summary: 'Этноним происходит от названия реки Керулен. Столица — г. Битобе (Хатун-балык). По данным Рашид ад-Дина, в 1007 г. приняли несторианство.',
+        dates: [
+          ['1007 г.', 'Принятие христианства несторианского толка'],
+          ['Вторая половина XII в.', 'Расцвет при хане Тогруле (Торы), при дворе которого воспитывался Темучин'],
+          ['1200 г.', 'Совместный поход Тогрула и Чингисхана против татар'],
+          ['1203 г.', 'Поражение от монголов, переселение кереитов в Семиречье и Восточный Казахстан']
+        ],
+        persons: ['Маркус-хан', 'Куржакуз-хан', 'Тогрул (Торы) хан', 'Рашид ад-Дин (историк)']
+      },
+      {
+        id: 13, era: 1,
+        title: 'Жалаиры',
+        subtitle: 'Тюркское племя в бассейнах рек Селенга, Хилок и Орхон',
+        summary: 'Этноним в переводе с тюркского означает «управлять». Титул правителя — гурхан. В источниках известны как «тарак тамгалы жалаиры».',
+        persons: [
+          'Жамука — создал государство жалаиров, объявил себя гурханом в 1201 г. (разбит Чингисханом)',
+          'Мукылай — один из главных полководцев Чингисхана («куй ун чинсан го вани»)',
+          'Кадыргали Жалаири — выдающийся средневековый историк («Джами ат-таварих»)'
+        ]
+      },
+      {
+        id: 14, era: 1,
+        title: 'Каракитаи (1125–1212 гг.)',
+        subtitle: '«Чёрные кидани» — монголоязычная империя в Жетысу',
+        summary: 'Потомки племён империи Ляо (924–1125 гг.). Елюй Даши с 40-тысячным войском основал ставку Гуз орда близ Баласагуна. Титул правителя — гурхан. Право наследования имели и женщины.',
+        dates: [
+          ['924–1125 гг.', 'Империя Ляо (от Тихого океана до Алтая)'],
+          ['1125 г.', 'Вторжение Елюй Даши в Жетысу'],
+          ['1141 г.', 'Катванская битва: разгром сельджуков и Караханидов'],
+          ['1143–1150 гг.', 'Правление Табуян (вдовы Елюй Даши)'],
+          ['1150–1155 гг.', 'Правление Иле — проведена перепись населения; после него правила дочь Бусуган'],
+          ['1208 г.', 'Разгромлены на востоке найманами'],
+          ['1212 г.', 'Окончательный разгром Хорезмом и пленение гурхана Кучлуком']
+        ],
+        terms: [
+          ['Налоговая система', '1 динар с каждого дома; правители городов платили земельный налог — харадж'],
+          ['Охранные грамоты', 'Владельцы удельных земель получали грамоты о защите гурхана']
+        ]
+      },
+      {
+        id: 15, era: 1,
+        title: 'Кыпчакское ханство (пер. пол. XI — нач. XIII в.)',
+        subtitle: 'Дешт-и-Кыпчак — от Алтая и Иртыша до Волги и Дуная',
+        summary: 'В русских источниках назывались половцами, в европейских — команами. Ханская династия происходила из рода ель-борили. Ставка хана называлась ордой.',
+        table: {
+          headers: ['Крыло', 'Ставка', 'Состав племён'],
+          rows: [
+            ['Левое (Восточно-кыпчакское)', 'г. Сыгнак', '16 племён (крупнейшее — бори)'],
+            ['Правое (Западно-кыпчакское)', 'г. Сарай', '11 племён (ель-борили, токсоба, иетиоба, дурут и др.)']
+          ]
+        },
+        terms: [
+          ['Высшее сословие', 'Ханы, тарханы (судьи), баскаки (сборщики налогов), беки (военачальники), баи'],
+          ['Зависимое население', 'Жатаки (обедневшие скотоводы, занявшиеся земледелием), рабы — яланкуги (по Махмуду Кашгари)']
+        ],
+        dates: [
+          ['Начало XI в.', 'Вытеснение огузов с берегов Сырдарьи и Арала'],
+          ['XI в.', 'Походы в южнорусские степи, Кавказ, Крым и до Дуная; борьба с Хорезмом'],
+          ['Начало XIII в.', 'Падение под натиском монголов; территория вошла в улус Жоши']
+        ]
+      },
+      {
+        id: 16, era: 1,
+        title: 'Культура в VI–IX веках',
+        subtitle: 'Хозяйство, города, архитектура, руническое письмо и религии тюрков',
+        summary: 'Период расцвета металлургии (Алтай), панцирной конницы, градостроительства на Великом шёлковом пути и создания древнетюркской рунической письменности.',
+        table: {
+          headers: ['Сооружение / Памятник', 'Описание'],
+          rows: [
+            ['Сардоба', 'Купольное сооружение над колодцами вдоль караванных путей'],
+            ['Дын', 'Каменное строение в виде юрты на местах захоронений'],
+            ['Балбал', 'Каменное изваяние, изображающее людей'],
+            ['Буддийские храмы', 'Раскопаны в Суябе и Навакенте (фрески и скульптуры Будды)'],
+            ['Акыртас', 'Сооружение из прямоугольных каменных блоков карлукской эпохи (Жамбылская обл.)'],
+            ['Мавзолей Баба-Ата', 'Южно-Казахстанская область, склоны Каратау (VI–VII вв.)']
+          ]
+        },
+        terms: [
+          ['Городская структура', 'Цитадель (ставка правителя) → Шахристан (знать) → Рабад (ремесленники и торговцы). В Шуйской долине было не менее 18 крупных городов'],
+          ['Торговля', 'Суяб — чеканка тюргешских монет с VIII в.; Тараз — «город купцов»'],
+          ['Руническое письмо', 'Бугутские надписи (582 г.); расшифровка датчанином В. Томсеном (1893 г., первое слово — «Тенгри»). Стелы Бильге-кагана, Культегина и Тоньюкока'],
+          ['Религии', 'Тенгрианство (Тенгри, Умай, Жер-Су, Коркыт-ата), буддизм (согдийцы), манихейство (из Персии), зороастризм (оссуарии в Таразе), христианство-несторианство (церкви в Таразе и Мерке)']
+        ]
+      },
+      {
+        id: 17, era: 1,
+        title: 'Великий шёлковый путь (ВШП)',
+        subtitle: 'Караванный мост между Китаем и Средиземноморьем (~7 тыс. км)',
+        summary: 'Проложен во II в. до н. э. Термин «Великий шёлковый путь» ввёл немецкий географ Фердинанд Рихтгофен в 1877 году. Весь путь занимал около трёх лет.',
+        terms: [
+          ['Жетысу (ворота на Восток)', 'Главное направление: Тараз → Алматы → Шелек → Сумбе → Жаркент'],
+          ['Южный Казахстан (ворота на Запад)', 'Отрар — главный узел путей; также Тараз, Испиджаб (Сайрам), Туркестан, Сауран, Сыгнак'],
+          ['В. де Рубрук (1253–1255 гг.)', 'Фламандский посол, прошедший по северной ветке ВШП в Монголию к Мунке-хану'],
+          ['Значение', 'Развитие торговли, дипломатии, переход к оседлости, распространение религий'],
+          ['Причины упадка', 'Монгольские нашествия XIII–XIV вв. и открытие морского пути из Европы в Азию в конце XV в.']
+        ]
+      },
+      {
+        id: 18, era: 1,
+        title: 'Наука и образование IX–XVI вв.',
+        subtitle: 'Выдающиеся учёные, мыслители и поэты средневековья',
+        summary: 'Эпоха подъёма науки, философии, языкознания и суфийской поэзии на территории Казахстана и Центральной Азии.',
+        table: {
+          headers: ['Учёный / Поэт', 'Годы', 'Главный труд', 'Сфера и значение'],
+          rows: [
+            ['Абу-Насыр аль-Фараби', '870–950', '«Трактат о взглядах жителей добродетельного города», «Большой трактат о музыке»', 'Родился в Фарабе (Отраре); «Второй учитель» после Аристотеля'],
+            ['Махмуд Кашгари', '1030–1090', '«Дивани лугат ат-тюрк» («Словарь тюркских наречий»)', 'Тюркская этнография, лингвистика, фольклор'],
+            ['Юсуф Баласагуни', '1021–1075', '«Кутадгу билиг» («Знание, приносящее счастье»)', 'Первый научный труд на тюркском языке; титул «главный визирь»'],
+            ['Ходжа Ахмед Ясауи', '1103–1167', '«Дивани хикмет» («Книга о премудрости»)', 'Проповедник суфизма в Сайраме и Яссах (Туркестан). Ученик — Сулеймен Бакыргани'],
+            ['Мухаммед Хайдар Дулати', '1499–1551', '«Тарих-и-Рашиди» («Рашидова история»)', 'История Могулистана и образования Казахского ханства'],
+            ['Кадыргали Жалаири', '1555–1607', '«Джами ат-таварих» («Сборник летописей»)', 'Тюркские племена и биографии казахских ханов'],
+            ['Ахмед Иугнеки', 'XII в.', '«Дар истины»', 'Поэт эпохи Караханидов, «предводитель мудрецов»']
+          ]
+        }
+      },
+
+      // ---------------- ЭПОХА 2 ----------------
+      {
+        id: 19, era: 2,
+        title: 'Образование Монгольской империи и Чингисхан',
+        subtitle: 'Объединение монгольских племён и военная реформа Темучина',
+        summary: 'Темучин (1155–1227 гг.) объединил Монголию и создал централизованную империю со столицей в г. Каракорум.',
+        dates: [
+          ['1155 г. (1162 г.)', 'Рождение Темучина на берегу р. Онон'],
+          ['1203–1204 гг.', 'Завершение объединения Монголии (разгром кереитов и найманов)'],
+          ['Весна 1206 г.', 'На курултае Темучин провозглашён Чингисханом']
+        ],
+        terms: [
+          ['«Великая Яса» (Джасак)', 'Свод гражданских и военных законов и изречений Чингисхана'],
+          ['Система «ямов»', 'Почтовые станции для быстрой смены коней курьерами'],
+          ['Три крыла (аймака)', 'Барунгар (правое), Жонгар (левое), Кул (центральное). Всего 95 туменов (1 тумен = 10 тыс. воинов)'],
+          ['Веротерпимость', 'В империи не было единой официальной религии']
+        ]
+      },
+      {
+        id: 20, era: 2,
+        title: 'Монгольское завоевание Казахстана и Четыре Улуса',
+        subtitle: 'Отрарская катастрофа, падение городов и раздел империи',
+        summary: 'Накануне вторжения в степи господствовали кыпчаки, в Семиречье — найманы Кучлука, на юге — империя Хорезмшахов.',
+        dates: [
+          ['1218 г.', '«Отрарская катастрофа»: Каир-хан приказал перебить монгольский торговый караван'],
+          ['1218 г.', 'Взятие Семиречья; Баласагун сдался без боя («Гобалык» — Кроткий город)'],
+          ['1219 г.', 'Вторжение 150-тысячной армии Чингисхана в Южный Казахстан (осада Отрара — 6 мес., Сыгнака — 7 дней, пал Ашнас)'],
+          ['1219–1224 гг.', 'Полное завоевание территории Казахстана'],
+          ['1223 г.', 'Битва на реке Калке (поражение кыпчаков и русских князей)'],
+          ['1227 г.', 'Смерть старшего сына Джучи (зафиксировано в «Чингизнаме» Утемиса-Хаджи)']
+        ],
+        table: {
+          headers: ['Улус', 'Территория'],
+          rows: [
+            ['Улус Джучи (Жоши)', 'От Иртыша до Волги и Восточной Европы, низовья Амударьи и Сырдарьи'],
+            ['Улус Чагатая', 'Южный и Юго-Восточный Казахстан (Жетысу), Средняя Азия (центр — г. Алмалы)'],
+            ['Улус Угедея', 'Западная Монголия, Алтай, Тарбагатай, северо-восток Семиречья'],
+            ['Улус Тулуя', 'Коренные земли — Монголия']
+          ]
+        },
+        terms: [
+          ['Последствия завоевания', 'Количество городов в XIII–XIV вв. сократилось с 220 до 20; упадок оседлой культуры']
+        ]
+      },
+      {
+        id: 21, era: 2,
+        title: 'Золотая Орда (улус Жоши, сер. XIII — сер. XV в.)',
+        subtitle: 'Могущественное государство на территории от Иртыша до Дуная',
+        summary: 'Правое крыло (Бату, столица Сарай-Бату, затем Сарай-Берке) и левое крыло (Орда-Еджен, столица Сыгнак). Аппарат: хан, беклербек (главнокомандующий), везир (глава дивана), баскак (сборщик налогов, 1/10 дохода).',
+        table: {
+          headers: ['Правитель', 'Годы', 'Ключевые события'],
+          rows: [
+            ['Бату (Батый)', '1227–1255', 'Основатель, походы 1236–1242 гг., основал Сарай-Бату'],
+            ['Берке', '1256–1266', 'Первым принял ислам, союз с Египтом (Бейбарс), Сарай-Берке'],
+            ['Менгу-Темир', '1266–1280', 'Полная независимость от Каракорума, первые свои монеты и ярлыки'],
+            ['Узбек-хан', '1312–1342', 'Расцвет Орды; в 1312 г. объявил ислам государственной религией'],
+            ['Жанибек', '1342–1357', 'Продолжение расцвета, строительство мечетей и медресе']
+          ]
+        },
+        dates: [
+          ['1357–1359 гг.', 'Бердибек (истребил прямых потомков Бату)'],
+          ['1359–1379 гг.', '«Великая смута» (сменилось около 20 ханов)'],
+          ['1380 г.', 'Куликовская битва: поражение Мамая от Дмитрия Донского'],
+          ['1382 г.', 'Хан Тохтамыш сжёг Москву и объединил Золотую и Ак Орду'],
+          ['1389, 1391, 1395 гг.', 'Три разорительных похода Эмира Тимура против Тохтамыша'],
+          ['Середина XV в.', 'Распад на Белую и Ногайскую Орды, Сибирское, Казанское, Крымское и Астраханское ханства']
+        ]
+      },
+      {
+        id: 22, era: 2,
+        title: 'Белая Орда (Ак Орда, XIV — нач. XV в.)',
+        subtitle: 'Первое крупное государство на местной этнической основе (Узбекский улус)',
+        summary: 'Основатель династии — Орда-Еджен (описано у Рашид ад-Дина и Абулгази). Столица — г. Сыгнак. Занимала Восточный Дешт-и Кыпчак (весь Казахстан, кроме Семиречья).',
+        dates: [
+          ['Середина XIV в.', 'Освобождение от Золотой Орды при ханах Ерзене и Мубарак-ходже'],
+          ['60–70-е гг. XIV в.', 'Пик могущества при хане Урус-хане, борьба против Эмира Тимура'],
+          ['1423–1428 гг.', 'Временное укрепление при внуке Урус-хана — Бараке (1425 г. вернул Сыгнак)'],
+          ['1428 г.', 'Гибель Барака; переход власти к потомку Шайбана — Абулхаиру']
+        ]
+      },
+      {
+        id: 23, era: 2,
+        title: 'Могулистан (сер. XIV — нач. XVI в.)',
+        subtitle: 'Восточная часть распавшегося Чагатайского улуса в Семиречье',
+        summary: 'Столица — г. Алмалык (Илиская долина). Власть находилась у эмира Пуладчи (племя дулат, титул улусбек), который возвёл на трон Тоглук-Тимура.',
+        dates: [
+          ['1307–1326 гг.', 'Кебек-хан в Чагатайском улусе (ввёл серебряные монеты «кебеки»)'],
+          ['1348–1362/63 гг.', 'Тоглук-Тимур — первый хан Могулистана'],
+          ['1365 г.', 'Батпактинская («Грязевая») битва: Ильяс-Ходжа разбил Эмира Тимура'],
+          ['Середина 30-х гг. XV в.', 'Приход к власти Есен-Буги (принял Керея и Жаныбека)'],
+          ['Начало XVI в.', 'Распад Могулистана']
+        ],
+        persons: ['Тоглук-Тимур', 'Эмир Пуладчи (улусбек)', 'Ильяс-Ходжа', 'Хызр-Ходжа', 'Мухаммад-хан', 'Есен-Буга']
+      },
+      {
+        id: 24, era: 2,
+        title: 'Государство Тимура и Тимуридов',
+        subtitle: 'Империя Эмира Тимура (Тамерлана) со столицей в Самарканде',
+        summary: 'Эмир Тимур (1336–1405 гг., прозвище Аксак — «хромец») не был чингизидом, поэтому носил титул «эмир». Девиз: «Расти ва русти» («Справедливость и сила»).',
+        dates: [
+          ['1370 г.', 'Захват власти в Мавераннахре (правил 35 лет)'],
+          ['1389, 1391, 1395 гг.', 'Три похода против Золотой Орды (Тохтамыша)'],
+          ['1402 г.', 'Разгром османского султана Баязида'],
+          ['1405 г.', 'Смерть Тимура в городе Отрар по дороге на Китай']
+        ]
+      },
+      {
+        id: 25, era: 2,
+        title: 'Ханство Абулхаира (1428–1468 гг.)',
+        subtitle: 'Государство «кочевых узбеков» в Восточном Дешт-и Кыпчаке',
+        summary: 'Территория от Яика (Урала) до Балхаша и от низовьев Сырдарьи до Иртыша. Столица — г. Сыгнак. Правящая династия — Шайбаниды.',
+        dates: [
+          ['1428 г.', 'Образование ханства после распада Ак Орды'],
+          ['1457 г.', 'Сокрушительное поражение от ойратов у Сыгнака'],
+          ['Конец 1450-х гг.', 'Откочёвка султанов Керея и Жаныбека в Могулистан'],
+          ['1468 г.', 'Смерть Абулхаира во время похода в Семиречье; распад ханства'],
+          ['1500 г.', 'Внук Абулхаира Мухаммед Шайбани захватил Самарканд и Бухару']
+        ]
+      },
+      {
+        id: 26, era: 2,
+        title: 'Ногайская Орда',
+        subtitle: 'Государство между Волгой и Уралом (столица — г. Сарайчик)',
+        summary: 'Названа в честь беклербека Золотой Орды Ногая. Основу населения составляло племя мангытов. Во главе улусов стояли мурзы, высший орган — Большой совет, верховный правитель — бий. Шокан Уалиханов называл ногаев и казахов «двумя родными ордами».',
+        dates: [
+          ['1398 г.', 'Едыге одержал победу над Тохтамышем — начало обособления'],
+          ['XV в.', 'Окончательное обособление при сыне Едыге — Нур-ад-Дине'],
+          ['50-е гг. XVI в.', 'Распад после присоединения Казанского и Астраханского ханств к России']
+        ]
+      },
+      {
+        id: 27, era: 2,
+        title: 'Государственно-административное устройство, налоги и экономика (XIII–XV вв.)',
+        subtitle: 'Аппарат власти, формы землевладения и подати послемонгольских государств',
+        table: {
+          headers: ['Землевладение', 'Характеристика'],
+          rows: [
+            ['Государственные земли', 'Принадлежали хану'],
+            ['Инджу («приданое»)', 'Наследственные земли Чингизидов'],
+            ['Тарханство', 'Неприкосновенные земли родоплеменной знати'],
+            ['Вакуфы', 'Земли мечетей и духовенства (без налогов)'],
+            ['Икта и союргал', 'Выдавались за службу без права наследования']
+          ]
+        },
+        terms: [
+          ['Иерархия', 'Великий хан → везиры (советники), курултай (высший орган) → эмиры (в Ногайской Орде — мурзы), бек, нойоны, атабек (воспитатель наследника), карача (чернь)'],
+          ['Налоги', 'Тагар (на войско), калан (с земли), ушур (1/10 урожая), харадж и баж (с оседлых и горожан), зякет (скотом в пользу хана), капшуыр (1% от поголовья), согым (мясом на убой)'],
+          ['Экономические реформы', 'Курултай 1269 г. на Таласе (не вмешиваться в жизнь оседлых); отмена ненормированных налогов при Мунке; реформа хана Кебека (1321 г.) — монета «кебек»']
+        ]
+      },
+      {
+        id: 28, era: 2,
+        title: 'Архитектура, религия и литература XIV–XV вв.',
+        subtitle: 'Мавзолеи эпохи Тимура, «Кодекс Куманикус» и первые жырау',
+        table: {
+          headers: ['Памятник / Мавзолей', 'Местонахождение и особенности'],
+          rows: [
+            ['Арыстан-Баба', 'Отрар; построен над могилой наставника Х. А. Ясауи'],
+            ['Ходжи Ахмеда Ясауи', 'Ясы (Туркестан); возведён по приказу Эмира Тимура, внутри — тайказан'],
+            ['Рабиги Султан Бегим', 'Ясы (Туркестан)'],
+            ['Джучи-хана и Алаша-хана', 'Центральный Казахстан'],
+            ['Абулхаир-хана и Кок-Кесене', 'Сыгнак (Южный Казахстан)']
+          ]
+        },
+        terms: [
+          ['Религия и язык', 'Ислам сочетался с культом предков — аруах; при Бату документы писались на кыпчакском языке'],
+          ['«Кодекс Куманикус»', 'Памятник кыпчакского языка нач. XIV в. (хранится в Венеции)'],
+          ['Письменная литература', '«Кисса Рабгузи», «Хосров и Ширин» (перевод Кутба), «Мухаббат-наме» (Хорезми)'],
+          ['Жырау', 'Кетбуга (нач. XIII в.), Сыпыра-жырау (XIV в.), Кодан-Тайши (XV в.), Асан Кайгы (первый жырау Казахского ханства)']
+        ]
+      },
+
+      // ---------------- ЭПОХА 3 ----------------
+      {
+        id: 29, era: 3,
+        title: 'Этногенез и образование Казахского ханства (1465 г.)',
+        subtitle: 'Этапы формирования народа, ставка Козыбасы и таблица 12 ханов',
+        summary: 'Три этапа этногенеза: I — Индоевропейский (андроновцы, затем гунны); II — Тюркский (VI–XIII вв.); Заключительный — послемонгольский (Ак Орда, Абулхаир, Ногайская Орда, Могулистан). Термин «казах» — «свободный, вольный». По данным Мухаммеда Хайдара Дулати («Тарих-и-Рашиди»), ханство возникло в 870 г. хиджры (1465–1466 гг.) в долинах Шу и Таласа (Козыбасы). Откочевало около 200 тыс. человек.',
+        dates: [
+          ['1465–1466 гг.', 'Провозглашение Казахского ханства (ставка — Козыбасы)'],
+          ['1469–1470 гг.', 'Возвращение Керея и Жаныбека в Дешт-и Кыпчак'],
+          ['1509–1510 гг.', 'Борьба с Мухаммедом Шайбани за Присырдарью; победа Касыма под Сыгнаком'],
+          ['Осень 1510 г.', 'Битва под Мервом: гибель М. Шайбани, распад его державы на Бухарское и Хивинское ханства']
+        ],
+        table: {
+          headers: ['№', 'Хан', 'Происхождение', 'Годы правления'],
+          rows: [
+            ['1', 'Керей', 'Сын Болата', '1465–1474'],
+            ['2', 'Жаныбек', 'Сын Барака', 'Сооснователь'],
+            ['3', 'Бурундук (Мурундук)', 'Сын Керея', '1474–1511'],
+            ['4', 'Касым', 'Сын Жаныбека', '1511–1518'],
+            ['5', 'Мамаш', 'Сын Касыма', '1518–1522'],
+            ['6', 'Тахир / Буйдаш', 'Потомки Жаныбека', '20–30-е гг. XVI в.'],
+            ['7', 'Хакназар', 'Сын Касыма', '1538–1580'],
+            ['8', 'Шигай', 'Внук Жаныбека', '1580–1582'],
+            ['9', 'Тауекел', 'Сын Шигая', '1582–1598'],
+            ['10', 'Есим', 'Сын Шигая', '1598–1628'],
+            ['11', 'Жангир', 'Сын Есима', '1629–1652'],
+            ['12', 'Тауке', 'Сын Жангира', '1680–1715/18']
+          ]
+        }
+      },
+      {
+        id: 30, era: 3,
+        title: 'Хан Керей (1465–1474) и хан Жаныбек',
+        subtitle: 'Султаны-основатели Казахского ханства',
+        summary: 'Возглавили откочёвку 200 тыс. человек от хана Абулхаира в Западное Семиречье (Могулистан). Хан Есен-Буга дружелюбно принял их, рассчитывая на защиту от Абулхаира, Тимуридов и ойратов. Первым ханом по старшинству стал Керей, Жаныбек стал его советником.'
+      },
+      {
+        id: 31, era: 3,
+        title: 'Бурундук (Мурундук) хан (1474–1511 гг.)',
+        subtitle: 'Сын Керея — хан периода 30-летней борьбы за Сырдарью',
+        summary: 'Правил более 30 лет, однако фактическая власть и авторитет в войсках постепенно перешли к султану Касыму. Около 1511 г. Бурундук с группой приближённых удалился в Самарканд.'
+      },
+      {
+        id: 32, era: 3,
+        title: 'Касым-хан (1511–1518 гг.)',
+        subtitle: '«Собирание казахских земель» и первый свод законов',
+        summary: 'Расширил границы на западе до р. Яик (Урал), на северо-востоке до Иртыша, на юге до Сайрама (сдан без боя в 1513 г.). Первые контакты с Московским государством; сведения о казахах впервые попали в Европу через «Записки» Сигизмунда Герберштейна. По данным Бабура и Дулати, население достигло 1 млн человек, а войско — 300 тыс. всадников. Умер в 1518 г. в г. Сарайчике.',
+        terms: [
+          ['«Қасым ханның қасқа жолы»', '«Светлый путь Касым-хана» — 5 разделов: 1) Имущественный, 2) Уголовный, 3) Военный, 4) Посольский обычай, 5) Закон общественности']
+        ]
+      },
+      {
+        id: 33, era: 3,
+        title: 'Смутное время (20–30-е гг. XVI в.): Мамаш, Тахир, Буйдаш',
+        subtitle: 'Временное ослабление и 15-летний политический кризис',
+        summary: 'После смерти Касым-хана престол занял его сын Мамаш (погиб в 1522 г.). Затем правили Тахир (охарактеризованный как жестокий и подозрительный) и Буйдаш. Период характеризовался междоусобицами и союзом Узбекского ханства с Могулистаном против казахов.'
+      },
+      {
+        id: 34, era: 3,
+        title: 'Хакназар-хан (1538–1580 гг.)',
+        subtitle: '«Хан казахов и кыргызов» — возрождение единства государства',
+        summary: 'Сын Касым-хана. Присоединил большинство племён распавшейся Ногайской Орды, укрепил границы до Яика, Ишима, Балхаша и подступов к Ташкенту.',
+        dates: [
+          ['1538 г.', 'Избран ханом'],
+          ['1569–1573 гг.', 'Русские послы Семён Мальцев и Третьяк Чебуков; Иван Грозный выдал грамоту купцам Строгановым на беспошлинную торговлю с казахами'],
+          ['70-е гг. XVI в.', '«Клятвенный договор» с бухарским ханом Абдаллахом II против Баба-султана (Ташкент)'],
+          ['1580 г.', 'Убит вместе с сыновьями по приказу Баба-султана']
+        ]
+      },
+      {
+        id: 35, era: 3,
+        title: 'Шигай-хан (1580–1582 гг.)',
+        subtitle: 'Внук Жаныбека — союзник Абдаллаха II',
+        summary: 'Избран ханом в 80-летнем возрасте на съезде знати. Вместе с сыном Тауекелом и бухарским ханом Абдаллахом II начал войну против Баба-султана (убийцы Хакназара). В 1582 г. Баба-султан был разбит и казнён, но сам Шигай умер во время преследования.'
+      },
+      {
+        id: 36, era: 3,
+        title: 'Тауекел-хан (1582–1598 гг.)',
+        subtitle: 'С арабского «упование» — завоевание Присырдарьи и Самарканда',
+        summary: 'В 1582 г. разгромил Баба-султана и был провозглашён ханом. Управлял Могульским государством в Кашгаре, назначил племянника правителем каракалпаков.',
+        dates: [
+          ['1594 г.', 'Посольство в Москву: освобождение Ораз-Мухаммеда и запрос «огненного боя» (огнестрельного оружия)'],
+          ['1597–1598 гг.', 'Война с Бухарой: взятие Сайрама, Ташкента, Туркестана и Самарканда'],
+          ['1598 г.', 'Осада Бухары (с 80-тыс. войском), тяжёлое ранение и смерть в Ташкенте; смена Шайбанидов на Аштарханидов']
+        ]
+      },
+      {
+        id: 37, era: 3,
+        title: 'Есим-хан (1598–1628 гг.)',
+        subtitle: '«Древняя дорога хана Есима» и победа над Бухарой',
+        summary: 'Прозван «смелым и статным». Закрепил за ханством Ташкент и Туркестан (стал столицей). Похоронен возле мавзолея Ходжи Ахмеда Ясауи.',
+        dates: [
+          ['1603–1624 гг.', 'Война с Бухарским ханством (Имамкули): победа у Айгыр-Жар (1603 г.), 7 неудачных походов бухарцев'],
+          ['1613 г.', 'Мятеж Турсуна (Ташкент, род катаган) — двоевластие'],
+          ['1627 г.', '«Катаганское побоище»: разгром и гибель Турсуна, изгнание рода катаган']
+        ],
+        terms: [
+          ['«Есім ханның ескі жолы»', 'Реформа, заменившая главенство торе на главенство биев и закрепившая переход от улусов к жузовой системе']
+        ]
+      },
+      {
+        id: 38, era: 3,
+        title: 'Жангир-хан (1629–1652 гг.)',
+        subtitle: '«Салкам Жангир» (Грозный, Внушительный) — герой Орбулакской битвы',
+        summary: 'Сын Есим-хана. Правил в период ослабления центральной власти и образования Джунгарского ханства (1635 г.). Союзник кыргызов и Бухары в борьбе с джунгарами.',
+        dates: [
+          ['1635 г.', 'Образование Джунгарского ханства (ойраты)'],
+          ['1643 г.', 'Орбулакская битва (близ Жаркента): 600 воинов Жангира против 50 тыс. джунгар (хунтайджи Батур); помощь Жалантос-батыра из Самарканда с 20 тыс. войском. Батыры: Карасай, Агынтай, Сарпын, Коден'],
+          ['1652 г.', 'Гибель Жангира в бою с джунгарами (похоронен в Туркестане)'],
+          ['1993 г.', 'В Казахстане отмечено 350-летие Орбулакской победы']
+        ]
+      },
+      {
+        id: 39, era: 3,
+        title: 'Тауке-хан (1680–1715 гг.)',
+        subtitle: '«Золотой век» Казахского ханства и «Жеты-Жаргы»',
+        summary: '«Хан кыргызов и каракалпаков». Столица — Туркестан (32 подвластных города). Опирался на Совет биев. Русский историк А. И. Левшин назвал Тауке «Ликургом орд казачьих».',
+        dates: [
+          ['1680, 1681–1685 гг.', 'Джунгарские походы на Южный Казахстан (разрушен Сайрам)'],
+          ['Конец XVII — нач. XVIII в.', 'Собрание биев в Культобе, утверждение свода законов «Жеты-Жаргы»'],
+          ['1710 г.', 'Курултай трёх жузов в Каракумах — создание единого ополчения во главе с Богенбай-батыром']
+        ]
+      },
+      {
+        id: 40, era: 3,
+        title: 'Институт великих биев',
+        subtitle: 'Толе-би, Казыбек-би и Айтеке-би',
+        summary: 'Три великих бия сыграли решающую роль в утверждении «Жеты-Жаргы», сохранении единства трёх жузов и дипломатических переговорах с джунгарами.',
+        table: {
+          headers: ['Бий', 'Жуз', 'Ключевые факты'],
+          rows: [
+            ['Толе-би', 'Старший жуз', 'Прославленный оратор, правил в Ташкенте 12 лет (там и похоронен), способствовал возвышению Абылай-хана'],
+            ['Казыбек-би', 'Средний жуз', 'Прозван «Каздауысты Казыбек», посольства к Галдан-Цэрену; умер в 1764 г., похоронен в Туркестане'],
+            ['Айтеке-би', 'Младший жуз', 'В 30 лет стал старшим бием; славился строгой справедливостью («мог рассечь конский волос строго посередине»)']
+          ]
+        }
+      },
+
+      // ---------------- ЭПОХА 4 ----------------
+      {
+        id: 41, era: 4,
+        title: 'Социальная структура общества (XV–XVII вв.) и система управления',
+        subtitle: 'Ак суйек и кара суйек, иерархия от аула до жуза',
+        summary: 'Традиционное общество делилось на «ак суйек» («белая кость»: чингизиды-торе и ходжи) и «кара суйек» («чёрная кость»: бии, батыры, аксакалы, акыны/жырау, баи/кедеи, рабы).',
+        terms: [
+          ['Территориальная иерархия', 'Аул (ауылбасы) → Ата аймак (до 7-го колена) → Род (рубасы) → Арыс (бий) → Улус (султан) → Жуз (хан) → Ханство (великий хан)'],
+          ['Избрание хана', 'Поднятие на белой кошме и традиция «ханталапай» (делёж ханского скота)'],
+          ['Толенгуты', 'Личные небольшие военные отряды и слуги хана']
+        ],
+        table: {
+          headers: ['Жуз', 'Территория', 'Основные племена'],
+          rows: [
+            ['Старший жуз (Улы жуз)', 'Семиречье и Южный Казахстан', 'Уйсуны, канлы, дулаты, албаны, суаны, жалаиры, шапырашты'],
+            ['Средний жуз (Орта жуз)', 'Центральный, Северный и Восточный Казахстан', 'Кыпчаки, аргыны, найманы, кереиты, коныраты, уаки'],
+            ['Младший жуз (Киши жуз)', 'Западный Казахстан', 'Жетыру (7), алимулы (6), байулы (12)']
+          ]
+        }
+      },
+      {
+        id: 42, era: 4,
+        title: 'Свод законов «Жеты-Жаргы»',
+        subtitle: '«Семь постановлений» Тауке-хана — основа правопорядка XVII–XVIII вв.',
+        summary: 'Подлинник хранился при мавзолее Ходжи Ахмеда Ясауи. Полный текст воспроизвёл русский историк А. И. Левшин в 1832 году.',
+        table: {
+          headers: ['Категория', 'Норма / Наказание'],
+          rows: [
+            ['Убийство (кун)', 'За мужчину — 1000 баранов, за женщину — 500. За султана или ходжу — в 7 раз больше'],
+            ['Воровство', 'Возврат в девятикратном размере («трижды девять раз украденное»)'],
+            ['Барымта', 'Насильственный угон скота при уклонении ответчика от решения суда'],
+            ['Возраст ответственности', 'С 13 лет (и разрешение на брак с 13 лет)'],
+            ['Запрет на брак', 'Строго запрещался брак между родственниками до седьмого колена'],
+            ['Семейные обычаи', 'Калым (приданое), аменгерство (жена умершего переходит брату мужа)'],
+            ['Защита ислама и суд', 'Строгое наказание за богохульство; для обвинения нужны 2 свидетеля']
+          ]
+        }
+      },
+      {
+        id: 43, era: 4,
+        title: 'Экономическое развитие Казахского ханства (XVI–XVII вв.)',
+        subtitle: 'Сезонные кочёвки, земледелие и пять ключевых городов',
+        terms: [
+          ['4 сезонные кочёвки', 'Кыстау (зимовка, колодцы из саксаула, угроза джута), Коктеу (весна, окот и стрижка), Жайляу (лето, кумыс, тогыту), Кузеу (осень, охота с беркутами)'],
+          ['Земледелие', 'Поймы Сырдарьи, Арыси, Шу, Таласа, Или. Орудия: кетмень, соха, борона, серп, лопата; хранение зерна в ямах — ура. Ценилось просо']
+        ],
+        table: {
+          headers: ['Город', 'Роль в XVI–XVII вв.'],
+          rows: [
+            ['Сыгнак', 'Центр торговли и земледелия; ставка-Орда при Касым-хане'],
+            ['Туркестан (Ясы)', 'Религиозный центр; столица при хане Есиме и Тауке'],
+            ['Сайрам', 'Торговый и хозяйственный центр Южного Казахстана'],
+            ['Отрар (Фараб)', 'Культурный и торговый центр (рядом мавзолей Арыстан-Баба)'],
+            ['Сауран', 'Неприступная крепость; предмет 100-летних войн с узбекскими ханами']
+          ]
+        }
+      },
+      {
+        id: 44, era: 4,
+        title: 'Духовная культура XVI–XVII вв.',
+        subtitle: 'Песенные жанры, сал и сери, акыны и жырау, ислам и культ огня',
+        terms: [
+          ['Обрядовые песни', 'Жоктау (плач об умершем), естирту (утешение), жарапазан (в пост ураза), жар-жар, беташар, сынсу (свадебные)'],
+          ['Устная литература', 'Сал и сери (поэты-песенники), айтысы (состязания акынов). Жырау: Жиембет, Маргаска, Актамберды, Умбетей, Бухар жырау'],
+          ['Религия и обряды', 'Официальный ислам (суфизм Х. А. Ясауи) и сохранявшийся культ огня — алас, очищение огнём — аластау']
+        ]
+      },
+      {
+        id: 45, era: 4,
+        title: 'Материальная культура XVI–XVII вв.',
+        subtitle: 'Традиционная одежда и национальные блюда казахов',
+        table: {
+          headers: ['Раздел', 'Основные элементы'],
+          rows: [
+            ['Женская одежда', 'Саукеле (~70 см, с перьями филина), желек, касаба, кимешек (после рождения ребёнка), жаулык, кундик'],
+            ['Мужская одежда', 'Рубашка, бешпент, камзол, чапан, тымак (из мерлушки), шокайна (сапоги с высокими каблуками)'],
+            ['Общая одежда', 'Ичиги, кебис (галоши), шекпен (тулуп из шерсти), тон (шуба), жаргак (полушубок), борик'],
+            ['Национальные блюда', 'Конина (казы, карта, жал, жая, чужук), куырдак, мучные (баурсаки, катырма), максым, жент, бесбармак, молочные (кумыс, айран, курт, шубат), наурыз коже (7 компонентов)']
+          ]
+        }
+      },
+      {
+        id: 46, era: 4,
+        title: 'Историческая литература XVI–XVII вв.',
+        subtitle: 'Письменные источники по истории Казахстана и сопредельных стран',
+        table: {
+          headers: ['Автор', 'Труд', 'Содержание'],
+          rows: [
+            ['Бабур (1483–1530)', '«Бабур-наме»', 'Автобиография и история Центральной Азии XVI в.'],
+            ['Мухаммед Хайдар Дулати', '«Тарих-и-Рашиди» (1541–1546)', 'История Могулистана и раннего Казахского ханства'],
+            ['Кадыргали Жалаири', '«Джами ат-таварих» (1600–1602)', 'Летопись на казахском языке (арабский алфавит), издана в Казани в 1854 г.'],
+            ['Утемис Хаджи', '«Шынгыснаме» (XVI в.)', 'История династии Джучи и Золотой Орды (XIII–XV вв.)'],
+            ['Шах-Махмуд Чорас', '«Хроника» (XVII в.)', 'Казахско-могольские отношения XVI–XVII вв.'],
+            ['Усман Кухистани', '«Тарих-и Абулхайр-хани»', 'История «кочевых узбеков» хана Абулхаира'],
+            ['Абулгази Бахадур', '«Шежире-и тюрк» (XVII в.)', 'История династии Чингисхана и тюркских племён']
+          ]
+        }
+      }
+    ];
+
+    // ========================================================================
+    // 2. БАНК ТЕСТОВЫХ ВОПРОСОВ (50 ВОПРОСОВ ФОРМАТА ЕНТ)
+    // ========================================================================
+    const QUIZ_QUESTIONS = [
+      { id: 1, era: 1, q: 'В каком году первое упоминание о тюрках появилось в китайских источниках?', opts: ['552 г.', '542 г.', '568 г.', '603 г.'], a: 1, exp: 'В 542 г. тюрки впервые упоминаются в китайских летописях.' },
+      { id: 2, era: 1, q: 'Кто возглавил посольство тюрков в Византию в 568 году?', opts: ['Истеми', 'Бумын', 'Маниах', 'Тардуш'], a: 2, exp: 'Согдийский посол Маниах возглавил посольство в Константинополь в 568 г.' },
+      { id: 3, era: 1, q: 'Какая дань была установлена Персией в пользу тюрков после конфликта из-за эфталитов?', opts: ['40 тыс. золотых монет', '100 тыс. тюков шёлка', '10 тыс. лошадей', '20 тыс. серебряных дирхемов'], a: 0, exp: 'Персия обязалась выплачивать 40 тыс. золотых монет за отвод тюркских войск.' },
+      { id: 4, era: 1, q: 'Как называлась летняя ставка Западнотюркского каганата?', opts: ['Суяб', 'Минбулак', 'Кунгут', 'Имакия'], a: 1, exp: 'Зимней ставкой был Суяб, а летней — Минбулак близ Испиджаба.' },
+      { id: 5, era: 1, q: 'Какой византийский император возложил свою корону на голову кагана Тон-ябгу?', opts: ['Юстиниан', 'Константин', 'Ираклий', 'Маврикий'], a: 2, exp: 'Император Ираклий поблагодарил Тон-ябгу за союз в Закавказье.' },
+      { id: 6, era: 1, q: 'В каком году уйгуры и карлуки сокрушили Восточнотюркский каганат?', opts: ['704 г.', '731 г.', '744 г.', '756 г.'], a: 2, exp: 'В 744 г. Восточнотюркский каганат пал, династия Ашина завершила существование.' },
+      { id: 7, era: 1, q: 'Какое прозвище арабы дали тюргешскому кагану Сулу?', opts: ['Салкам', 'Абу Музахим (Бодливый)', 'Мудрый хан', 'Ликург степей'], a: 1, exp: 'За отчаянное сопротивление арабам Сулу прозвали «Абу Музахим».' },
+      { id: 8, era: 1, q: 'В каком году произошла Атлахская битва близ Тараза?', opts: ['748 г.', '751 г.', '756 г.', '840 г.'], a: 1, exp: 'В 751 г. арабы и карлуки разгромили китайскую армию на р. Талас.' },
+      { id: 9, era: 1, q: 'Какое племя было ведущим в Карлукском каганате?', opts: ['Дулу', 'Нушеби', 'Булак', 'Чигиль'], a: 2, exp: 'Ведущим племенем карлукского союза являлось племя булак.' },
+      { id: 10, era: 1, q: 'С кем огузы заключили военный союз в 965 году против Хазарского каганата?', opts: ['С Волжской Булгарией', 'С Киевской Русью', 'С Саманидами', 'С Китаем'], a: 1, exp: 'В 965 г. огузы в союзе с Киевской Русью разгромили хазар.' },
+      { id: 11, era: 1, q: 'Как называлась столица Кимакского каганата на реке Иртыш?', opts: ['Янгикент', 'Суяб', 'Имакия', 'Баласагун'], a: 2, exp: 'Столица кимаков — Имакия, вторая ставка — Карантия на оз. Алаколь.' },
+      { id: 12, era: 1, q: 'В каком году Муса-хан объявил ислам государственной религией Караханидов?', opts: ['942 г.', '960 г.', '999 г.', '1141 г.'], a: 1, exp: 'В 960 г. ислам впервые в истории Казахстана стал государственной религией.' },
+      { id: 13, era: 1, q: 'Какой тип землевладения у Караханидов предназначался религиозным учреждениям и не облагался налогами?', opts: ['Икта', 'Мильк', 'Вакуф', 'Коммендация'], a: 2, exp: 'Вакуф — земли мечетей и духовенства, освобождённые от налогов.' },
+      { id: 14, era: 1, q: 'Как переводится этноним «найман»?', opts: ['«Управлять»', '«Восемь» (Секиз)', '«Вольный»', '«Крепкий»'], a: 1, exp: 'Найман означает «восемь» (союз восьми племён).' },
+      { id: 15, era: 1, q: 'Какую религию приняли найманы и кереиты в 1007 году?', opts: ['Буддизм', 'Зороастризм', 'Ислам', 'Христианство (несторианство)'], a: 3, exp: 'В 1007 г. найманы и кереиты приняли несторианскую ветвь христианства.' },
+      { id: 16, era: 1, q: 'Как называлась столица государства каракитаев близ Баласагуна?', opts: ['Гуз орда', 'Битобе', 'Балыкты', 'Алмалы'], a: 0, exp: 'Елюй Даши основал ставку Гуз орда близ г. Баласагун.' },
+      { id: 17, era: 1, q: 'Какой битвой завершилось столкновение каракитаев с сельджуками и Караханидами в 1141 году?', opts: ['Атлахской', 'Батпактинской', 'Катванской', 'Орбулакской'], a: 2, exp: 'В Катванской битве 1141 г. каракитаи одержали решающую победу.' },
+      { id: 18, era: 1, q: 'Какой город был ставкой левого (Восточно-кыпчакского) крыла?', opts: ['Сарай', 'Сыгнак', 'Суяб', 'Тараз'], a: 1, exp: 'Левое крыло кыпчаков базировалось в Сыгнаке, правое — в Сарае.' },
+      { id: 19, era: 1, q: 'Кто в 1893 году расшифровал древнетюркское руническое письмо (первое слово — «Тенгри»)?', opts: ['В. Бартольд', 'Ф. Рихтгофен', 'В. Томсен', 'А. Левшин'], a: 2, exp: 'Датский учёный Вильгельм Томсен расшифровал орхонские надписи в 1893 г.' },
+      { id: 20, era: 1, q: 'Кто и в каком году ввёл термин «Великий шёлковый путь»?', opts: ['В. де Рубрук, 1253 г.', 'Ф. Рихтгофен, 1877 г.', 'Менандр, 568 г.', 'Аль-Идриси, XII в.'], a: 1, exp: 'Немецкий географ Фердинанд Рихтгофен ввёл этот термин в 1877 году.' },
+      { id: 21, era: 1, q: 'Какое произведение написал Юсуф Баласагуни?', opts: ['«Дивани хикмет»', '«Кутадгу билиг»', '«Дивани лугат ат-тюрк»', '«Дар истины»'], a: 1, exp: '«Кутадгу билиг» («Знание, приносящее счастье») — труд Юсуфа Баласагуни.' },
+      { id: 22, era: 2, q: 'В каком году на курултае Темучин был провозглашён Чингисханом?', opts: ['1203 г.', '1204 г.', '1206 г.', '1218 г.'], a: 2, exp: 'Весной 1206 г. на курултае Темучин получил титул Чингисхана.' },
+      { id: 23, era: 2, q: 'Как называлась почтовая система связи в Монгольской империи?', opts: ['Тумен', 'Яса', 'Система «ямов»', 'Кул'], a: 2, exp: 'Ямы — специальные почтовые станции для быстрой смены коней.' },
+      { id: 24, era: 2, q: 'Кто был правителем Отрара во время «Отрарской катастрофы» 1218 года?', opts: ['Кучлук-хан', 'Каир-хан', 'Мухаммед Хорезмшах', 'Тохтамыш'], a: 1, exp: 'Кыпчак Каир-хан приказал перебить монгольский торговый караван.' },
+      { id: 25, era: 2, q: 'Во сколько раз сократилось количество городов Казахстана после монгольского нашествия?', opts: ['С 220 до 20', 'С 100 до 50', 'С 150 до 10', 'С 300 до 100'], a: 0, exp: 'В XIII–XIV вв. число городов упало с 220 до 20.' },
+      { id: 26, era: 2, q: 'При каком хане ислам стал государственной религией Золотой Орды в 1312 году?', opts: ['Берке', 'Бату', 'Менгу-Темир', 'Узбек-хан'], a: 3, exp: 'Узбек-хан (1312–1342) объявил ислам государственной религией.' },
+      { id: 27, era: 2, q: 'Какой период в истории Золотой Орды называют «Великой смутой»?', opts: ['1357–1359 гг.', '1359–1379 гг.', '1380–1382 гг.', '1389–1395 гг.'], a: 1, exp: 'За 20 лет «Великой смуты» (1359–1379) сменилось около 20 ханов.' },
+      { id: 28, era: 2, q: 'Какое второе название имела Белая Орда (Ак Орда)?', opts: ['Чагатайский улус', 'Узбекский улус', 'Ногайская Орда', 'Могулистан'], a: 1, exp: 'Земли Ак Орды также назывались Узбекским улусом.' },
+      { id: 29, era: 2, q: 'В каком году произошла Батпактинская («Грязевая») битва?', opts: ['1348 г.', '1365 г.', '1370 г.', '1395 г.'], a: 1, exp: 'В 1365 г. Ильяс-Ходжа разбил войска Эмира Тимура.' },
+      { id: 30, era: 2, q: 'В каком городе умер Эмир Тимур в 1405 году?', opts: ['Самарканд', 'Бухара', 'Отрар', 'Туркестан'], a: 2, exp: 'Тимур скончался в 1405 г. в Отраре перед походом на Китай.' },
+      { id: 31, era: 2, q: 'В каком году хан Абулхаир потерпел сокрушительное поражение от ойратов у Сыгнака?', opts: ['1428 г.', '1457 г.', '1465 г.', '1468 г.'], a: 1, exp: 'Поражение 1457 г. подорвало авторитет Абулхаира и ускорило откочёвку.' },
+      { id: 32, era: 2, q: 'Какой город был столицей Ногайской Орды?', opts: ['Сыгнак', 'Алмалык', 'Сарайчик', 'Самарканд'], a: 2, exp: 'Столица Ногайской Орды располагалась в г. Сарайчик.' },
+      { id: 33, era: 2, q: 'Какой налог в XIII–XV вв. взимался с кочевников в размере 1% от поголовья скота?', opts: ['Тагар', 'Калан', 'Капшуыр', 'Согым'], a: 2, exp: 'Капшуыр — налог в размере 1% от поголовья скота.' },
+      { id: 34, era: 2, q: 'Какой выдающийся письменный памятник кыпчакского языка нач. XIV в. хранится в Венеции?', opts: ['«Кодекс Куманикус»', '«Мухаббат-наме»', '«Кисса Рабгузи»', '«Шежире-и тюрк»'], a: 0, exp: '«Кодекс Куманикус» («Книга куманов») хранится в Венеции.' },
+      { id: 35, era: 3, q: 'Какой историк указал дату образования Казахского ханства (870 г. хиджры / 1465–1466 гг.)?', opts: ['Кадыргали Жалаири', 'Мухаммед Хайдар Дулати', 'Утемис Хаджи', 'Абулгази'], a: 1, exp: 'М. Х. Дулати описал это в труде «Тарих-и-Рашиди».' },
+      { id: 36, era: 3, q: 'Кто стал первым ханом Казахского ханства по старшинству?', opts: ['Жаныбек', 'Керей', 'Бурундук', 'Касым'], a: 1, exp: 'Первым ханом стал Керей (1465–1474), Жаныбек был его советником.' },
+      { id: 37, era: 3, q: 'В каком году город Сайрам был сдан Касым-хану без боя?', opts: ['1510 г.', '1511 г.', '1513 г.', '1518 г.'], a: 2, exp: 'В 1513 г. правитель Сайрама сдал город Касым-хану.' },
+      { id: 38, era: 3, q: 'Кто из европейских дипломатов первым описал казахов в своих «Записках» в XVI веке?', opts: ['В. де Рубрук', 'Сигизмунд Герберштейн', 'А. И. Левшин', 'Ф. Рихтгофен'], a: 1, exp: 'Немецкий дипломат Сигизмунд Герберштейн.' },
+      { id: 39, era: 3, q: 'С кем Хакназар-хан заключил «клятвенный договор» против Баба-султана?', opts: ['С Имамкули', 'С Абдаллахом II', 'С Кучумом', 'С Абд ар-Рашидом'], a: 1, exp: 'Договор был заключён с бухарским ханом Абдаллахом II.' },
+      { id: 40, era: 3, q: 'С какой целью Тауекел-хан отправил посольство в Москву в 1594 году?', opts: ['Просить шёлк', 'Освободить Ораз-Мухаммеда и получить «огненный бой»', 'Торговать с Китаем', 'Заключить мир с Персией'], a: 1, exp: 'Целью был обмен пленными и получение огнестрельного оружия.' },
+      { id: 41, era: 3, q: 'Как вошло в историю подавление мятежа Турсуна ханом Есимом в 1627 году?', opts: ['«Отрарская катастрофа»', '«Катаганское побоище»', '«Мервская катастрофа»', '«Великая смута»'], a: 1, exp: 'Род катаган, поддержавший Турсуна, был наказан за предательство.' },
+      { id: 42, era: 3, q: 'Сколько воинов было у Жангир-хана в Орбулакской битве 1643 года?', opts: ['600', '2000', '20 000', '50 000'], a: 0, exp: '600 воинов Жангира сдерживали 50 тыс. джунгар до прихода Жалантоса с 20 тыс.' },
+      { id: 43, era: 3, q: 'Кто был избран руководителем народного ополчения на курултае в Каракумах в 1710 году?', opts: ['Жалантос-батыр', 'Карасай-батыр', 'Богенбай-батыр', 'Казыбек-би'], a: 2, exp: 'В 1710 г. возглавить ополчение было поручено Богенбай-батыру.' },
+      { id: 44, era: 3, q: 'Какой бий представлял Средний жуз и был прозван «Каздауысты»?', opts: ['Толе-би', 'Казыбек-би', 'Айтеке-би', 'Сыпыра-жырау'], a: 1, exp: 'Казыбек-би — знаменитый оратор Среднего жуза.' },
+      { id: 45, era: 4, q: 'Кто входил в привилегированное сословие «ак суйек» («белая кость»)?', opts: ['Бии и батыры', 'Торе (чингизиды) и ходжи', 'Баи и аксакалы', 'Акыны и жырау'], a: 1, exp: '«Белая кость» не входила в состав жузов — это торе и ходжи.' },
+      { id: 46, era: 4, q: 'Какой размер куна предусматривался «Жеты-Жаргы» за убийство мужчины?', opts: ['500 баранов', '1000 баранов', '700 баранов', '900 баранов'], a: 1, exp: 'За мужчину — 1000 баранов, за женщину — 500.' },
+      { id: 47, era: 4, q: 'До какого колена запрещалось вступать в брак по «Жеты-Жаргы»?', opts: ['До третьего', 'До пятого', 'До седьмого', 'До девятого'], a: 2, exp: 'Строго соблюдался запрет на брак между родственниками до седьмого колена.' },
+      { id: 48, era: 4, q: 'Как назывался обряд очищения огнём у казахов?', opts: ['Ханталапай', 'Аластау', 'Барымта', 'Тогыту'], a: 1, exp: 'Очищение огнём от злых духов — аластау.' },
+      { id: 49, era: 4, q: 'Какой традиционный свадебный женский головной убор достигал высоты около 70 см?', opts: ['Кимешек', 'Жаулык', 'Саукеле', 'Тымак'], a: 2, exp: 'Саукеле — высокий свадебный головной убор с перьями филина.' },
+      { id: 50, era: 4, q: 'Кто написал труд «Джами ат-таварих» («Сборник летописей») на казахском языке?', opts: ['Утемис Хаджи', 'Кадыргали Жалаири', 'Усман Кухистани', 'Шах-Махмуд Чорас'], a: 1, exp: 'Кадыргали Жалаири написал этот труд в 1600–1602 гг.' }
+    ];
+
+    // ========================================================================
+    // 3. ФЛЕШ-КАРТЫ (40 КАРТОЧЕК)
+    // ========================================================================
+    const FLASHCARDS = [
+      { id: 'c1', cat: 'Даты', front: '542 г.', back: 'Первое упоминание о тюрках в китайских источниках' },
+      { id: 'c2', cat: 'Даты', front: '552 г.', back: 'Образование Тюркского каганата (Бумын-каган)' },
+      { id: 'c3', cat: 'Даты', front: '568 г.', back: 'Посольство Маниаха в Византию' },
+      { id: 'c4', cat: 'Даты', front: '603 г.', back: 'Раскол Тюркского каганата на Западный и Восточный' },
+      { id: 'c5', cat: 'Даты', front: '751 г.', back: 'Атлахская битва (разгром Китая арабами и карлуками)' },
+      { id: 'c6', cat: 'Даты', front: '840 г.', back: 'Разгром Уйгурского каганата; карлукский джабгу стал каганом' },
+      { id: 'c7', cat: 'Даты', front: '960 г.', back: 'Объявление ислама госрелигией Караханидов (Муса-хан)' },
+      { id: 'c8', cat: 'Даты', front: '1007 г.', back: 'Принятие несторианства найманами и кереитами' },
+      { id: 'c9', cat: 'Даты', front: '1141 г.', back: 'Катванская битва (победа каракитаев)' },
+      { id: 'c10', cat: 'Даты', front: '1206 г.', back: 'Курултай — Темучин провозглашён Чингисханом' },
+      { id: 'c11', cat: 'Даты', front: '1218 г.', back: '«Отрарская катастрофа» (Каир-хан)' },
+      { id: 'c12', cat: 'Даты', front: '1312 г.', back: 'Узбек-хан объявил ислам госрелигией Золотой Орды' },
+      { id: 'c13', cat: 'Даты', front: '1365 г.', back: 'Батпактинская («Грязевая») битва (Ильяс-Ходжа vs Тимур)' },
+      { id: 'c14', cat: 'Даты', front: '1428 г.', back: 'Образование ханства Абулхаира' },
+      { id: 'c15', cat: 'Даты', front: '1457 г.', back: 'Поражение Абулхаира от ойратов у Сыгнака' },
+      { id: 'c16', cat: 'Даты', front: '1465–1466 гг.', back: 'Образование Казахского ханства (Козыбасы)' },
+      { id: 'c17', cat: 'Даты', front: '1510 г.', back: 'Битва под Мервом, гибель Мухаммеда Шайбани' },
+      { id: 'c18', cat: 'Даты', front: '1627 г.', back: '«Катаганское побоище» — разгром мятежа Турсуна' },
+      { id: 'c19', cat: 'Даты', front: '1643 г.', back: 'Орбулакская битва (600 vs 50 тыс., помощь Жалантоса)' },
+      { id: 'c20', cat: 'Даты', front: '1710 г.', back: 'Курултай в Каракумах (ополчение Богенбай-батыра)' },
+      { id: 'c21', cat: 'Термины', front: 'Он ок будун', back: '«Десятистрельный племенной союз» Западнотюркского каганата' },
+      { id: 'c22', cat: 'Термины', front: 'Тудун', back: 'Наместник кагана, контролировавший сбор дани' },
+      { id: 'c23', cat: 'Термины', front: 'Икта', back: 'Земельный надел за службу с правом сбора налогов' },
+      { id: 'c24', cat: 'Термины', front: 'Вакуф', back: 'Земли мечетей и духовенства, освобождённые от налогов' },
+      { id: 'c25', cat: 'Термины', front: 'Гурхан', back: 'Титул верховного правителя («хан ханов») у каракитаев' },
+      { id: 'c26', cat: 'Термины', front: 'Яланкуг', back: 'Название раба в труде Махмуда Кашгари' },
+      { id: 'c27', cat: 'Термины', front: 'Сардоба', back: 'Купольное сооружение над колодцем вдоль караванного пути' },
+      { id: 'c28', cat: 'Термины', front: 'Балбал', back: 'Каменное изваяние, изображающее человека' },
+      { id: 'c29', cat: 'Термины', front: 'Ханталапай', back: 'Традиция дележа скота избранного хана между участниками выборов' },
+      { id: 'c30', cat: 'Термины', front: 'Барымта', back: 'Насильственный угон скота как возмещение при уклонении от суда' },
+      { id: 'c31', cat: 'Термины', front: 'Аменгерство', back: 'Обычай перехода жены умершего к его брату' },
+      { id: 'c32', cat: 'Термины', front: 'Кун', back: 'Имущественное возмещение за убийство (1000/500 баранов)' },
+      { id: 'c33', cat: 'Правители', front: 'Бумын-каган', back: 'Основатель Тюркского каганата (552 г.)' },
+      { id: 'c34', cat: 'Правители', front: 'Сулу-каган', back: 'Тюргешский каган (715–738), прозван арабами «Абу Музахим»' },
+      { id: 'c35', cat: 'Правители', front: 'Сатук Богра-хан', back: 'Основатель государства Караханидов (942–955)' },
+      { id: 'c36', cat: 'Правители', front: 'Касым-хан (1511–1518)', back: '«Қасым ханның қасқа жолы», 1 млн подданных и 300 тыс. войско' },
+      { id: 'c37', cat: 'Правители', front: 'Хакназар-хан (1538–1580)', back: '«Хан казахов и кыргызов», союз с Абдаллахом II' },
+      { id: 'c38', cat: 'Правители', front: 'Есим-хан (1598–1628)', back: '«Есім ханның ескі жолы», переход к жузовой системе' },
+      { id: 'c39', cat: 'Правители', front: 'Жангир-хан (1629–1652)', back: '«Салкам Жангир», герой Орбулакской битвы' },
+      { id: 'c40', cat: 'Правители', front: 'Тауке-хан (1680–1715)', back: '«Золотой век», свод законов «Жеты-Жаргы», Совет биев' }
+    ];
+
+    // ========================================================================
+    // 4. СОСТОЯНИЕ И LOCALSTORAGE
+    // ========================================================================
+    const STORAGE_KEY = 'ent_history_kz_progress_v1';
+    let state = loadState();
+    let currentView = 'dashboard';
+    let currentEraFilter = 'all';
+    let selectedTopicId = 1;
+
+    // Состояние активного теста
+    let quizList = [];
+    let quizIndex = 0;
+    let quizAnswered = false;
+    let quizSessionCorrect = 0;
+
+    // Состояние карточек
+    let cardDeck = [...FLASHCARDS];
+    let cardIndex = 0;
+    let isCardFlipped = false;
+
+    function getDefaultState() {
+      return {
+        theme: 'light',
+        learnedTopics: [],
+        correctCount: 0,
+        wrongCount: 0,
+        mistakes: [], // массив id вопросов
+        cardsKnown: [],
+        cardsRepeat: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        return { ...getDefaultState(), ...JSON.parse(raw) };
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Не удалось сохранить в localStorage');
+      }
+      updateBadgesAndHeader();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // ========================================================================
+    // 5. ТЕМА И НАВИГАЦИЯ
+    // ========================================================================
+    function applyTheme() {
+      if (state.theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    });
+
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebarOverlay');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+      }
+    }
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => toggleSidebar(true));
+
+    function switchView(view) {
+      currentView = view;
+      ['dashboard', 'notes', 'tests', 'cards', 'mistakes'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('dark:bg-slate-900', active);
+        btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('dark:text-indigo-400', active);
+        btn.classList.toggle('shadow-xs', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('dark:text-slate-300', !active);
+      });
+
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'notes') renderTopic(selectedTopicId);
+      if (view === 'tests' && quizList.length === 0) startQuiz();
+      if (view === 'cards') renderFlashcard(false);
+      if (view === 'mistakes') renderMistakes();
+    }
+
+    function updateBadgesAndHeader() {
+      const pct = Math.round((state.learnedTopics.length / TOPICS.length) * 100);
+      document.getElementById('headerProgressText').textContent = pct + '%';
+
+      const mCount = state.mistakes.length;
+      ['mistakesBadgeNav', 'mistakesBadgeMob'].forEach(id => {
+        const b = document.getElementById(id);
+        b.textContent = mCount;
+        b.classList.toggle('hidden', mCount === 0);
+      });
+    }
+
+    // ========================================================================
+    // 6. БОКОВОЕ МЕНЮ ТЕМ
+    // ========================================================================
+    function setEraFilter(era) {
+      currentEraFilter = era;
+      document.querySelectorAll('.era-filter').forEach(btn => {
+        const active = String(btn.dataset.era) === String(era);
+        btn.className = `era-filter px-2.5 py-1 rounded-lg whitespace-nowrap transition ${
+          active
+            ? 'bg-indigo-600 text-white'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+        }`;
+      });
+      renderSidebar();
+    }
+
+    function renderSidebar() {
+      const query = document.getElementById('topicSearch').value.trim().toLowerCase();
+      const container = document.getElementById('sidebarTopics');
+      container.innerHTML = '';
+
+      Object.values(ERAS).forEach(era => {
+        if (currentEraFilter !== 'all' && Number(currentEraFilter) !== era.id) return;
+
+        const filtered = TOPICS.filter(t => {
+          if (t.era !== era.id) return false;
+          if (!query) return true;
+          return t.title.toLowerCase().includes(query) ||
+                 (t.subtitle && t.subtitle.toLowerCase().includes(query)) ||
+                 (t.summary && t.summary.toLowerCase().includes(query));
+        });
+
+        if (filtered.length === 0) return;
+
+        const group = document.createElement('div');
+        group.className = 'space-y-1';
+        group.innerHTML = `<div class="px-2 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Эпоха ${era.id} • ${era.short}</div>`;
+
+        filtered.forEach(t => {
+          const isLearned = state.learnedTopics.includes(t.id);
+          const isSelected = selectedTopicId === t.id && currentView === 'notes';
+          const btn = document.createElement('button');
+          btn.className = `w-full text-left flex items-start gap-2 rounded-xl px-2.5 py-2 text-xs transition ${
+            isSelected
+              ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold'
+              : 'hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-300'
+          }`;
+          btn.innerHTML = `
+            <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] border ${
+              isLearned
+                ? 'bg-emerald-500 border-emerald-500 text-white'
+                : 'border-slate-300 dark:border-slate-600 text-transparent'
+            }">✓</span>
+            <span class="leading-snug">${t.id}. ${t.title}</span>
+          `;
+          btn.onclick = () => {
+            selectedTopicId = t.id;
+            switchView('notes');
+            renderSidebar();
+            toggleSidebar(false);
+          };
+          group.appendChild(btn);
+        });
+
+        container.appendChild(group);
+      });
+    }
+
+    // ========================================================================
+    // 7. ДАШБОРД И ЭКСПОРТ/ИМПОРТ
+    // ========================================================================
+    function renderDashboard() {
+      const total = TOPICS.length;
+      const learned = state.learnedTopics.length;
+      const pct = Math.round((learned / total) * 100);
+
+      document.getElementById('dashOverallPct').textContent = pct + '%';
+      document.getElementById('dashTopicsCount').textContent = `${learned} из ${total} тем изучено`;
+      document.getElementById('dashOverallBar').style.width = pct + '%';
+
+      document.getElementById('statCorrect').textContent = state.correctCount;
+      document.getElementById('statWrong').textContent = state.wrongCount;
+      const totalAns = state.correctCount + state.wrongCount;
+      document.getElementById('statAccuracy').textContent = totalAns ? Math.round((state.correctCount / totalAns) * 100) + '%' : '0%';
+      document.getElementById('statCardsKnown').textContent = `${state.cardsKnown.length} / ${FLASHCARDS.length}`;
+
+      const eraList = document.getElementById('eraProgressList');
+      eraList.innerHTML = '';
+      Object.values(ERAS).forEach(era => {
+        const eraTopics = TOPICS.filter(t => t.era === era.id);
+        const eraLearned = eraTopics.filter(t => state.learnedTopics.includes(t.id)).length;
+        const ePct = Math.round((eraLearned / eraTopics.length) * 100);
+
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">Эпоха ${era.id}</div>
+              <div class="text-xs font-semibold leading-snug">${era.title}</div>
+            </div>
+            <span class="text-sm font-extrabold shrink-0">${ePct}%</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+            <div class="h-full rounded-full bg-indigo-500 transition-all duration-500" style="width: ${ePct}%"></div>
+          </div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400">${eraLearned} из ${eraTopics.length} тем изучено</div>
+        `;
+        eraList.appendChild(card);
+      });
+    }
+
+    function exportProgress() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ent-history-kz-progress-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Прогресс экспортирован в JSON');
+    }
+
+    function importProgress(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = { ...getDefaultState(), ...parsed };
+          applyTheme();
+          saveState();
+          renderSidebar();
+          renderDashboard();
+          showToast('Прогресс успешно импортирован!');
+        } catch (err) {
+          showToast('Ошибка: некорректный JSON-файл');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmResetModal(show) {
+      const modal = document.getElementById('resetModal');
+      modal.classList.toggle('hidden', !show);
+      modal.classList.toggle('flex', show);
+    }
+
+    function resetAllProgress() {
+      const keepTheme = state.theme;
+      state = getDefaultState();
+      state.theme = keepTheme;
+      saveState();
+      confirmResetModal(false);
+      renderSidebar();
+      renderDashboard();
+      showToast('Прогресс сброшен');
+    }
+
+    // ========================================================================
+    // 8. ОТОБРАЖЕНИЕ КОНСПЕКТА ТЕМЫ
+    // ========================================================================
+    function toggleTopicLearned(id) {
+      const idx = state.learnedTopics.indexOf(id);
+      if (idx === -1) {
+        state.learnedTopics.push(id);
+        showToast('Тема отмечена как изученная ✓');
+      } else {
+        state.learnedTopics.splice(idx, 1);
+      }
+      saveState();
+      renderSidebar();
+      renderTopic(id);
+    }
+
+    function renderTopic(id) {
+      const t = TOPICS.find(x => x.id === id) || TOPICS[0];
+      selectedTopicId = t.id;
+      const isLearned = state.learnedTopics.includes(t.id);
+      const era = ERAS[t.era];
+
+      const prevTopic = TOPICS.find(x => x.id === t.id - 1);
+      const nextTopic = TOPICS.find(x => x.id === t.id + 1);
+
+      let html = `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-xs space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+            <div class="space-y-1.5">
+              <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Эпоха ${era.id} • ${era.short} • Тема ${t.id}</div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">${t.title}</h1>
+              ${t.subtitle ? `<p class="text-sm text-slate-500 dark:text-slate-400">${t.subtitle}</p>` : ''}
+            </div>
+            <button onclick="toggleTopicLearned(${t.id})" class="shrink-0 inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+              isLearned
+                ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm'
+                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+            }">
+              <span>${isLearned ? '✓ Изучено' : 'Отметить как изучено'}</span>
+            </button>
+          </div>
+      `;
+
+      if (t.summary) {
+        html += `<p class="text-sm sm:text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">${t.summary}</p>`;
+      }
+
+      if (t.dates && t.dates.length) {
+        html += `
+          <div class="space-y-2.5">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ключевые даты</h2>
+            <div class="grid gap-2">
+              ${t.dates.map(([d, desc]) => `
+                <div class="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 px-3.5 py-2.5">
+                  <span class="font-bold text-indigo-600 dark:text-indigo-400 text-xs sm:text-sm shrink-0 min-w-[140px]">${d}</span>
+                  <span class="text-xs sm:text-sm text-slate-700 dark:text-slate-300">${desc}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (t.persons && t.persons.length) {
+        html += `
+          <div class="space-y-2">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ключевые личности</h2>
+            <div class="flex flex-wrap gap-2">
+              ${t.persons.map(p => `<span class="rounded-xl bg-violet-50 dark:bg-violet-950/50 border border-violet-100 dark:border-violet-900/60 text-violet-700 dark:text-violet-300 px-3 py-1.5 text-xs font-medium">${p}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (t.terms && t.terms.length) {
+        html += `
+          <div class="space-y-2.5">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Термины и важные факты</h2>
+            <div class="grid gap-2 sm:grid-cols-2">
+              ${t.terms.map(([term, def]) => `
+                <div class="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 bg-white dark:bg-slate-900/60">
+                  <div class="text-xs font-bold text-slate-900 dark:text-white">${term}</div>
+                  <div class="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${def}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (t.table) {
+        html += `
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">
+                <tr>
+                  ${t.table.headers.map(h => `<th class="px-4 py-2.5 font-bold border-b border-slate-200 dark:border-slate-700">${h}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                ${t.table.rows.map(row => `
+                  <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    ${row.map(cell => `<td class="px-4 py-2.5 text-slate-700 dark:text-slate-300">${cell}</td>`).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      html += `
+          <div class="flex items-center justify-between pt-5 border-t border-slate-100 dark:border-slate-800 gap-2">
+            ${prevTopic ? `<button onclick="renderTopic(${prevTopic.id}); renderSidebar();" class="rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold transition">← Тема ${prevTopic.id}</button>` : '<div></div>'}
+            ${nextTopic ? `<button onclick="renderTopic(${nextTopic.id}); renderSidebar();" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 text-xs font-semibold transition">Тема ${nextTopic.id} →</button>` : '<div></div>'}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('noteContent').innerHTML = html;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ========================================================================
+    // 9. ИНТЕРАКТИВНЫЕ ТЕСТЫ
+    // ========================================================================
+    function startQuiz() {
+      const filter = document.getElementById('testFilterSelect').value;
+      const pool = filter === 'all' ? QUIZ_QUESTIONS : QUIZ_QUESTIONS.filter(q => q.era === Number(filter));
+      quizList = [...pool].sort(() => Math.random() - 0.5);
+      quizIndex = 0;
+      quizSessionCorrect = 0;
+      quizAnswered = false;
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const container = document.getElementById('quizContainer');
+      const bar = document.getElementById('quizProgressBar');
+
+      if (quizIndex >= quizList.length) {
+        bar.style.width = '100%';
+        const pct = Math.round((quizSessionCorrect / quizList.length) * 100);
+        container.innerHTML = `
+          <div class="text-center py-8 space-y-4">
+            <div class="text-5xl font-black text-indigo-600 dark:text-indigo-400">${pct}%</div>
+            <div class="text-lg font-bold">Тест завершён!</div>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Правильно: ${quizSessionCorrect} из ${quizList.length}</p>
+            <div class="flex justify-center gap-2 pt-2">
+              <button onclick="startQuiz()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-xs font-semibold">Пройти ещё раз</button>
+              <button onclick="switchView('mistakes')" class="rounded-xl bg-slate-100 dark:bg-slate-800 px-5 py-2.5 text-xs font-semibold">Мои ошибки (${state.mistakes.length})</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const q = quizList[quizIndex];
+      bar.style.width = `${Math.round((quizIndex / quizList.length) * 100)}%`;
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <span>Вопрос ${quizIndex + 1} из ${quizList.length}</span>
+            <span>Эпоха ${q.era}</span>
+          </div>
+          <h3 class="text-base sm:text-lg font-bold leading-snug">${q.q}</h3>
+          <div class="grid gap-2.5">
+            ${q.opts.map((opt, idx) => `
+              <button id="qopt-${idx}" onclick="answerQuiz(${idx})" class="w-full text-left rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition flex items-center gap-3">
+                <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">${['A', 'B', 'C', 'D'][idx]}</span>
+                <span>${opt}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div id="quizFeedback" class="hidden rounded-xl p-4 text-xs sm:text-sm"></div>
+          <div id="quizNextWrap" class="hidden flex justify-end">
+            <button onclick="quizIndex++; quizAnswered = false; renderQuizQuestion();" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-xs font-semibold">Следующий вопрос →</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function answerQuiz(idx) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const q = quizList[quizIndex];
+      const correct = idx === q.a;
+
+      const feedback = document.getElementById('quizFeedback');
+      feedback.classList.remove('hidden');
+
+      q.opts.forEach((_, i) => {
+        const btn = document.getElementById('qopt-' + i);
+        btn.disabled = true;
+        if (i === q.a) {
+          btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50', 'text-emerald-800', 'dark:text-emerald-200');
+        } else if (i === idx && !correct) {
+          btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50', 'text-rose-800', 'dark:text-rose-200');
+        }
+      });
+
+      if (correct) {
+        quizSessionCorrect++;
+        state.correctCount++;
+        feedback.className = 'rounded-xl p-4 text-xs sm:text-sm bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-900';
+        feedback.innerHTML = `<strong>Верно!</strong> ${q.exp}`;
+      } else {
+        state.wrongCount++;
+        if (!state.mistakes.includes(q.id)) state.mistakes.push(q.id);
+        feedback.className = 'rounded-xl p-4 text-xs sm:text-sm bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-900';
+        feedback.innerHTML = `<strong>Неверно.</strong> ${q.exp} <div class="mt-1 opacity-80">Вопрос добавлен в раздел «Мои ошибки».</div>`;
+      }
+
+      saveState();
+      document.getElementById('quizNextWrap').classList.remove('hidden');
+    }
+
+    // ========================================================================
+    // 10. ФЛЕШ-КАРТЫ
+    // ========================================================================
+    function getFilteredDeck() {
+      const cat = document.getElementById('cardCategoryFilter').value;
+      if (cat === 'all') return FLASHCARDS;
+      if (cat === 'repeat') return FLASHCARDS.filter(c => state.cardsRepeat.includes(c.id));
+      return FLASHCARDS.filter(c => c.cat === cat);
+    }
+
+    function shuffleFlashcards() {
+      cardDeck = [...getFilteredDeck()].sort(() => Math.random() - 0.5);
+      cardIndex = 0;
+      isCardFlipped = false;
+      renderFlashcard(false);
+    }
+
+    function renderFlashcard(resetIndex) {
+      cardDeck = getFilteredDeck();
+      if (resetIndex) cardIndex = 0;
+      const stage = document.getElementById('flashcardStage');
+
+      if (cardDeck.length === 0) {
+        stage.innerHTML = `<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-10 text-center text-sm text-slate-500">В этой категории пока нет карточек.</div>`;
+        return;
+      }
+
+      if (cardIndex >= cardDeck.length) cardIndex = 0;
+      const c = cardDeck[cardIndex];
+      isCardFlipped = false;
+
+      stage.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <span>Карточка ${cardIndex + 1} из ${cardDeck.length}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">${c.cat}</span>
+          </div>
+
+          <div class="perspective-1000 cursor-pointer select-none" onclick="flipCard()">
+            <div id="flashcardInner" class="relative h-64 sm:h-72 w-full transform-style-3d">
+              <!-- Лицевая сторона -->
+              <div class="absolute inset-0 backface-hidden rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <div class="text-2xl sm:text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">${c.front}</div>
+                <div class="mt-4 text-xs text-slate-400">Нажми, чтобы увидеть ответ</div>
+              </div>
+              <!-- Обратная сторона -->
+              <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <div class="text-base sm:text-lg font-semibold leading-relaxed">${c.back}</div>
+                <div class="mt-4 text-xs text-indigo-100 opacity-80">${c.front}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-center gap-3 pt-2">
+            <button onclick="markCard('${c.id}', false)" class="flex-1 max-w-[160px] rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 py-2.5 text-xs font-bold transition">↻ Повторить</button>
+            <button onclick="markCard('${c.id}', true)" class="flex-1 max-w-[160px] rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white py-2.5 text-xs font-bold transition">✓ Знаю</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function flipCard() {
+      isCardFlipped = !isCardFlipped;
+      const inner = document.getElementById('flashcardInner');
+      if (inner) inner.classList.toggle('rotate-y-180', isCardFlipped);
+    }
+
+    function markCard(id, known) {
+      state.cardsKnown = state.cardsKnown.filter(x => x !== id);
+      state.cardsRepeat = state.cardsRepeat.filter(x => x !== id);
+      if (known) state.cardsKnown.push(id);
+      else state.cardsRepeat.push(id);
+      saveState();
+      cardIndex = (cardIndex + 1) % cardDeck.length;
+      renderFlashcard(false);
+    }
+
+    // ========================================================================
+    // 11. РАБОТА НАД ОШИБКАМИ
+    // ========================================================================
+    function renderMistakes() {
+      const container = document.getElementById('mistakesContainer');
+      if (state.mistakes.length === 0) {
+        container.innerHTML = `<div class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">Ошибок пока нет — отличная работа!</div>`;
+        return;
+      }
+
+      container.innerHTML = state.mistakes.map(qid => {
+        const q = QUIZ_QUESTIONS.find(x => x.id === qid);
+        if (!q) return '';
+        return `
+          <div class="mb-4 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-slate-50/60 dark:bg-slate-800/30">
+            <div class="text-sm font-bold">${q.q}</div>
+            <div class="grid gap-2 sm:grid-cols-2">
+              ${q.opts.map((opt, idx) => `
+                <button onclick="retryMistake(${q.id}, ${idx}, this)" class="text-left rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium hover:border-indigo-400 transition">
+                  ${['A', 'B', 'C', 'D'][idx]}. ${opt}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function retryMistake(qid, chosenIdx) {
+      const q = QUIZ_QUESTIONS.find(x => x.id === qid);
+      if (chosenIdx === q.a) {
+        state.mistakes = state.mistakes.filter(id => id !== qid);
+        state.correctCount++;
+        saveState();
+        renderMistakes();
+        showToast('Правильно! Ошибка удалена ✓');
+      } else {
+        showToast('Попробуй ещё раз — подсказка: ' + q.exp);
+      }
+    }
+
+    function clearMistakes() {
+      state.mistakes = [];
+      saveState();
+      renderMistakes();
+      showToast('Список ошибок очищен');
+    }
+
+    // Инициализация
+    applyTheme();
+    updateBadgesAndHeader();
+    renderSidebar();
+    switchView('dashboard');
+  </script>
+</body>
+</html>
